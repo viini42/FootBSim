@@ -1,0 +1,10 @@
+#include "@include_path@/@file_stem@.hpp"
+
+std::expected<int, @namespace@::@ClassName@Error> @namespace@::@ClassName@::DoWork(int input) const noexcept
+{
+  if (input < 0)
+  {
+    return std::unexpected{ @ClassName@Error::INVALID_ARGUMENT };
+  }
+  return input + m_state;
+}
