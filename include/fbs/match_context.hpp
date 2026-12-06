@@ -6,14 +6,14 @@
 namespace fbs
 {
 
-  enum class Weather
+  enum class Weather : std::uint8_t
   {
     CLEAR,
     RAIN,
     WIND,
     SNOW
   };
-  enum class Stakes
+  enum class Stakes : std::uint8_t
   {
     NORMAL,
     RIVALRY,
@@ -23,7 +23,7 @@ namespace fbs
   // Discrete crowd/venue advantage for the home side, from a neutral venue
   // to a true fortress. Callers pick a level rather than a raw multiplier;
   // HomeAdvantageMultiplier() does the level -> number conversion.
-  enum class HomeAdvantageLevel
+  enum class HomeAdvantageLevel : std::uint8_t
   {
     NONE,
     SLIGHT,
@@ -35,7 +35,7 @@ namespace fbs
   // Card-issuing characteristic of the match official. Callers pick a
   // characteristic rather than a raw multiplier; RefereeStrictnessMultiplier()
   // does the characteristic -> number conversion.
-  enum class RefereeStyle
+  enum class RefereeStyle : std::uint8_t
   {
     LENIENT,
     BALANCED,
@@ -46,7 +46,7 @@ namespace fbs
   // How far the away side traveled to play, from a same-city derby to a
   // different country entirely. TravelFatiguePenalty() does the level ->
   // number conversion. Kept deliberately subtle: see tuning.hpp.
-  enum class TravelFatigueLevel
+  enum class TravelFatigueLevel : std::uint8_t
   {
     SAME_CITY,
     DIFFERENT_CITY,

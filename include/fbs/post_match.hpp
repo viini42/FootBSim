@@ -6,7 +6,7 @@
 namespace fbs
 {
 
-  enum class MatchOutcome
+  enum class MatchOutcome : std::uint8_t
   {
     WIN,
     DRAW,

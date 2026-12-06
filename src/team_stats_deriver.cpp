@@ -32,7 +32,7 @@ namespace
   double Mean(const std::vector<double>& values)
   {
     double sum = 0.0;
-    for (double v : values)
+    for (const double v : values)
     {
       sum += v;
     }
@@ -42,7 +42,7 @@ namespace
   double PopulationStdDev(const std::vector<double>& values, double mean)
   {
     double sum_sq = 0.0;
-    for (double v : values)
+    for (const double v : values)
     {
       sum_sq += (v - mean) * (v - mean);
     }
@@ -60,14 +60,14 @@ namespace
 
     std::vector<double> result;
     result.reserve(values.size());
-    for (double v : values)
+    for (const double v : values)
     {
       double z = (stddev == 0.0) ? 0.0 : (v - mean) / stddev;
       if (invert)
       {
         z = -z;
       }
-      const double score = 50.0 + z * ZSCORE_SCALE;
+      const double score = 50.0 + (z * ZSCORE_SCALE);
       result.push_back(std::clamp(score, ZSCORE_MIN, ZSCORE_MAX));
     }
     return result;
@@ -89,7 +89,7 @@ std::vector<fbs::TeamStats> fbs::DeriveTeamStats(const std::vector<TeamRawStats>
 
   for (std::size_t i = 0; i < n; ++i)
   {
-    const TeamRawStats& t = teams[i];
+    const TeamRawStats& t = teams.at(i);
     const double games = static_cast<double>(std::max(t.matches, 1));
 
     const double sot_pg = t.shots_on_target / games;
@@ -101,18 +101,19 @@ std::vector<fbs::TeamStats> fbs::DeriveTeamStats(const std::vector<TeamRawStats>
     const double fouls_pg = t.fouls / games;
     const double shots_pg = t.shots / games;
     const double corners_pg = t.corners / games;
-    const double points_pg = (3.0 * t.wins + t.draws) / games;
+    const double points_pg = ((3.0 * t.wins) + t.draws) / games;
 
-    attack_process_raw[i] = ATTACK_SOT_WEIGHT * sot_pg + ATTACK_GOALS_WEIGHT * goals_pg;
-    defense_process_raw[i] =
-      DEFENSE_SOT_WEIGHT * sot_against_pg + DEFENSE_GOALS_WEIGHT * goals_against_pg;
-    midfield_process_raw[i] = MIDFIELD_POSSESSION_WEIGHT * t.possession_pct +
-                              MIDFIELD_PASS_ACCURACY_WEIGHT * t.pass_accuracy_pct;
-    discipline_raw[i] =
-      DISCIPLINE_CARDS_WEIGHT * (yellow_pg + DISCIPLINE_RED_CARD_MULTIPLIER * red_pg) +
-      DISCIPLINE_FOULS_WEIGHT * fouls_pg;
-    aggression_raw[i] = AGGRESSION_SHOTS_WEIGHT * shots_pg + AGGRESSION_CORNERS_WEIGHT * corners_pg;
-    results_raw[i] = points_pg;
+    attack_process_raw.at(i) = (ATTACK_SOT_WEIGHT * sot_pg) + (ATTACK_GOALS_WEIGHT * goals_pg);
+    defense_process_raw.at(i) =
+      (DEFENSE_SOT_WEIGHT * sot_against_pg) + (DEFENSE_GOALS_WEIGHT * goals_against_pg);
+    midfield_process_raw.at(i) = (MIDFIELD_POSSESSION_WEIGHT * t.possession_pct) +
+                                 (MIDFIELD_PASS_ACCURACY_WEIGHT * t.pass_accuracy_pct);
+    discipline_raw.at(i) =
+      (DISCIPLINE_CARDS_WEIGHT * (yellow_pg + (DISCIPLINE_RED_CARD_MULTIPLIER * red_pg))) +
+      (DISCIPLINE_FOULS_WEIGHT * fouls_pg);
+    aggression_raw.at(i) =
+      (AGGRESSION_SHOTS_WEIGHT * shots_pg) + (AGGRESSION_CORNERS_WEIGHT * corners_pg);
+    results_raw.at(i) = points_pg;
   }
 
   const std::vector<double> attack_process = ZScoreTo100(attack_process_raw, /*invert=*/false);
@@ -126,23 +127,23 @@ std::vector<fbs::TeamStats> fbs::DeriveTeamStats(const std::vector<TeamRawStats>
   out.reserve(n);
   for (std::size_t i = 0; i < n; ++i)
   {
-    const double attack_blend =
-      (1.0 - RESULTS_BLEND_WEIGHT) * attack_process[i] + RESULTS_BLEND_WEIGHT * results[i];
-    const double defense_blend =
-      (1.0 - RESULTS_BLEND_WEIGHT) * defense_process[i] + RESULTS_BLEND_WEIGHT * results[i];
-    const double midfield_blend =
-      (1.0 - RESULTS_BLEND_WEIGHT) * midfield_process[i] + RESULTS_BLEND_WEIGHT * results[i];
+    const double attack_blend = ((1.0 - RESULTS_BLEND_WEIGHT) * attack_process.at(i)) +
+                                (RESULTS_BLEND_WEIGHT * results.at(i));
+    const double defense_blend = ((1.0 - RESULTS_BLEND_WEIGHT) * defense_process.at(i)) +
+                                 (RESULTS_BLEND_WEIGHT * results.at(i));
+    const double midfield_blend = ((1.0 - RESULTS_BLEND_WEIGHT) * midfield_process.at(i)) +
+                                  (RESULTS_BLEND_WEIGHT * results.at(i));
 
     TeamStats s;
-    s.name = teams[i].name;
-    s.city = teams[i].city;
-    s.state = teams[i].state;
-    s.region = teams[i].region;
+    s.name = teams.at(i).name;
+    s.city = teams.at(i).city;
+    s.state = teams.at(i).state;
+    s.region = teams.at(i).region;
     s.attack = std::clamp(attack_blend + leagueStrengthOffset, ZSCORE_MIN, ZSCORE_MAX);
     s.defense = std::clamp(defense_blend + leagueStrengthOffset, ZSCORE_MIN, ZSCORE_MAX);
     s.midfield = std::clamp(midfield_blend + leagueStrengthOffset, ZSCORE_MIN, ZSCORE_MAX);
-    s.discipline = discipline[i];
-    s.aggression = aggression[i];
+    s.discipline = discipline.at(i);
+    s.aggression = aggression.at(i);
     // form, stamina, morale left at TeamStats' neutral defaults.
     out.push_back(s);
   }

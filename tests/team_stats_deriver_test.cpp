@@ -34,12 +34,12 @@ namespace
     const std::vector<fbs::TeamStats> derived{ fbs::DeriveTeamStats(teams, 0.0) };
 
     ASSERT_EQ(derived.size(), 1U);
-    EXPECT_EQ(derived[0].name, "Solo FC");
-    EXPECT_DOUBLE_EQ(derived[0].attack, 50.0);
-    EXPECT_DOUBLE_EQ(derived[0].defense, 50.0);
-    EXPECT_DOUBLE_EQ(derived[0].midfield, 50.0);
-    EXPECT_DOUBLE_EQ(derived[0].discipline, 50.0);
-    EXPECT_DOUBLE_EQ(derived[0].aggression, 50.0);
+    EXPECT_EQ(derived.at(0).name, "Solo FC");
+    EXPECT_DOUBLE_EQ(derived.at(0).attack, 50.0);
+    EXPECT_DOUBLE_EQ(derived.at(0).defense, 50.0);
+    EXPECT_DOUBLE_EQ(derived.at(0).midfield, 50.0);
+    EXPECT_DOUBLE_EQ(derived.at(0).discipline, 50.0);
+    EXPECT_DOUBLE_EQ(derived.at(0).aggression, 50.0);
   }
 
   TEST(TeamStatsDeriverTest, BetterAttackingOutputAndResultsScoreHigherOnAttack)
@@ -60,7 +60,7 @@ namespace
     const std::vector<fbs::TeamStats> derived{ fbs::DeriveTeamStats({ strong, weak }, 0.0) };
 
     ASSERT_EQ(derived.size(), 2U);
-    EXPECT_GT(derived[0].attack, derived[1].attack);
+    EXPECT_GT(derived.at(0).attack, derived.at(1).attack);
   }
 
   TEST(TeamStatsDeriverTest, ConcedingFarMoreShotsOnTargetScoresLowerOnDefense)
@@ -75,7 +75,7 @@ namespace
     const std::vector<fbs::TeamStats> derived{ fbs::DeriveTeamStats({ solid, leaky }, 0.0) };
 
     ASSERT_EQ(derived.size(), 2U);
-    EXPECT_GT(derived[0].defense, derived[1].defense);
+    EXPECT_GT(derived.at(0).defense, derived.at(1).defense);
   }
 
   TEST(TeamStatsDeriverTest, MoreCardsAndFoulsPerGameScoreLowerOnDiscipline)
@@ -92,7 +92,7 @@ namespace
     const std::vector<fbs::TeamStats> derived{ fbs::DeriveTeamStats({ clean, dirty }, 0.0) };
 
     ASSERT_EQ(derived.size(), 2U);
-    EXPECT_GT(derived[0].discipline, derived[1].discipline);
+    EXPECT_GT(derived.at(0).discipline, derived.at(1).discipline);
   }
 
   TEST(TeamStatsDeriverTest, DerivedStatsStayWithinBandEvenForExtremeInputs)
@@ -135,11 +135,11 @@ namespace
     ASSERT_EQ(shifted.size(), baseline.size());
     for (std::size_t i{ 0 }; i < baseline.size(); ++i)
     {
-      EXPECT_DOUBLE_EQ(shifted[i].attack, baseline[i].attack - 8.0);
-      EXPECT_DOUBLE_EQ(shifted[i].defense, baseline[i].defense - 8.0);
-      EXPECT_DOUBLE_EQ(shifted[i].midfield, baseline[i].midfield - 8.0);
-      EXPECT_DOUBLE_EQ(shifted[i].discipline, baseline[i].discipline);
-      EXPECT_DOUBLE_EQ(shifted[i].aggression, baseline[i].aggression);
+      EXPECT_DOUBLE_EQ(shifted.at(i).attack, baseline.at(i).attack - 8.0);
+      EXPECT_DOUBLE_EQ(shifted.at(i).defense, baseline.at(i).defense - 8.0);
+      EXPECT_DOUBLE_EQ(shifted.at(i).midfield, baseline.at(i).midfield - 8.0);
+      EXPECT_DOUBLE_EQ(shifted.at(i).discipline, baseline.at(i).discipline);
+      EXPECT_DOUBLE_EQ(shifted.at(i).aggression, baseline.at(i).aggression);
     }
   }
 

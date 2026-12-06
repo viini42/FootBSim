@@ -40,7 +40,7 @@ namespace fbs
     int goals_against = 0;
     int points = 0;
 
-    int GoalDifference() const { return goals_for - goals_against; }
+    [[nodiscard]] int GoalDifference() const { return goals_for - goals_against; }
   };
 
   // A league season played as a round-robin over a fixed set of teams. Each
@@ -55,9 +55,9 @@ namespace fbs
     // Throws std::invalid_argument for fewer than two teams.
     Championship(std::vector<TeamConfig> teams, ChampionshipOptions options);
 
-    int RoundCount() const;
-    int RoundsPlayed() const;
-    bool IsFinished() const;
+    [[nodiscard]] int RoundCount() const;
+    [[nodiscard]] int RoundsPlayed() const;
+    [[nodiscard]] bool IsFinished() const;
 
     // Plays the next round and returns its results; empty once finished.
     std::vector<MatchRecord> SimulateNextRound();
@@ -66,13 +66,13 @@ namespace fbs
     void SimulateSeason();
 
     // Current table, best team first.
-    std::vector<StandingsEntry> Standings() const;
+    [[nodiscard]] std::vector<StandingsEntry> Standings() const;
 
-    const std::vector<MatchRecord>& Results() const;
+    [[nodiscard]] const std::vector<MatchRecord>& Results() const;
 
     // Teams as they stand now -- with update_stats_after_match, form and
     // morale reflect the matches played so far.
-    const std::vector<TeamConfig>& Teams() const;
+    [[nodiscard]] const std::vector<TeamConfig>& Teams() const;
 
   private:
     struct Fixture

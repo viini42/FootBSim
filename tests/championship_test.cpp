@@ -11,9 +11,9 @@ namespace
     {
       fbs::TeamStats stats{};
       stats.name = "Team " + std::to_string(i);
-      stats.attack = 45.0 + 4.0 * i;
-      stats.defense = 45.0 + 4.0 * i;
-      stats.midfield = 45.0 + 4.0 * i;
+      stats.attack = 45.0 + (4.0 * i);
+      stats.defense = 45.0 + (4.0 * i);
+      stats.midfield = 45.0 + (4.0 * i);
       teams.push_back(fbs::TeamConfig{ .stats = stats });
     }
     return teams;
@@ -148,7 +148,7 @@ namespace
     {
       EXPECT_EQ(entry.played, 10);
       EXPECT_EQ(entry.wins + entry.draws + entry.losses, entry.played);
-      EXPECT_EQ(entry.points, entry.wins * 3 + entry.draws);
+      EXPECT_EQ(entry.points, (entry.wins * 3) + entry.draws);
       EXPECT_EQ(entry.points, expected[entry.team].points);
       EXPECT_EQ(entry.goals_for, expected[entry.team].goals_for);
       EXPECT_EQ(entry.goals_against, expected[entry.team].goals_against);
@@ -167,7 +167,7 @@ namespace
     const std::vector<fbs::StandingsEntry> table{ championship.Standings() };
     for (std::size_t i{ 1 }; i < table.size(); ++i)
     {
-      EXPECT_GE(table[i - 1].points, table[i].points);
+      EXPECT_GE(table.at(i - 1).points, table.at(i).points);
     }
   }
 
@@ -182,9 +182,9 @@ namespace
     ASSERT_EQ(first.Results().size(), second.Results().size());
     for (std::size_t i{ 0 }; i < first.Results().size(); ++i)
     {
-      EXPECT_EQ(first.Results()[i].home, second.Results()[i].home);
-      EXPECT_EQ(first.Results()[i].home_goals, second.Results()[i].home_goals);
-      EXPECT_EQ(first.Results()[i].away_goals, second.Results()[i].away_goals);
+      EXPECT_EQ(first.Results().at(i).home, second.Results().at(i).home);
+      EXPECT_EQ(first.Results().at(i).home_goals, second.Results().at(i).home_goals);
+      EXPECT_EQ(first.Results().at(i).away_goals, second.Results().at(i).away_goals);
     }
   }
 
@@ -220,9 +220,9 @@ namespace
   TEST(ChampionshipTest, MuchStrongerTeamTopsTheTable)
   {
     std::vector<fbs::TeamConfig> teams{ MakeTeams(6) };
-    teams[3].stats.attack = 90.0;
-    teams[3].stats.defense = 90.0;
-    teams[3].stats.midfield = 90.0;
+    teams.at(3).stats.attack = 90.0;
+    teams.at(3).stats.defense = 90.0;
+    teams.at(3).stats.midfield = 90.0;
     fbs::Championship championship{ teams, Seeded(true) };
 
     championship.SimulateSeason();

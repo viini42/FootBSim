@@ -5,7 +5,7 @@
 namespace fbs
 {
 
-  enum class EventType
+  enum class EventType : std::uint8_t
   {
     KICKOFF,
     PASS,

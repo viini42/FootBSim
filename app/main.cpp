@@ -65,27 +65,27 @@ namespace
 
       TeamRow row;
       TeamRawStats& t = row.stats;
-      t.name = f[0];
-      t.matches = std::stoi(f[1]);
-      t.wins = std::stoi(f[2]);
-      t.draws = std::stoi(f[3]);
-      t.losses = std::stoi(f[4]);
-      t.goals_for = std::stoi(f[5]);
-      t.goals_against = std::stoi(f[6]);
-      t.shots = std::stoi(f[7]);
-      t.shots_on_target = std::stoi(f[8]);
-      t.shots_against = std::stoi(f[9]);
-      t.shots_on_target_against = std::stoi(f[10]);
-      t.possession_pct = std::stod(f[11]);
-      t.pass_accuracy_pct = std::stod(f[12]);
-      t.fouls = std::stoi(f[13]);
-      t.corners = std::stoi(f[14]);
-      t.yellow_cards = std::stoi(f[15]);
-      t.red_cards = std::stoi(f[16]);
-      row.league_offset = std::stod(f[17]);
-      t.city = f[18];
-      t.state = f[19];
-      t.region = f[20];
+      t.name = f.at(0);
+      t.matches = std::stoi(f.at(1));
+      t.wins = std::stoi(f.at(2));
+      t.draws = std::stoi(f.at(3));
+      t.losses = std::stoi(f.at(4));
+      t.goals_for = std::stoi(f.at(5));
+      t.goals_against = std::stoi(f.at(6));
+      t.shots = std::stoi(f.at(7));
+      t.shots_on_target = std::stoi(f.at(8));
+      t.shots_against = std::stoi(f.at(9));
+      t.shots_on_target_against = std::stoi(f.at(10));
+      t.possession_pct = std::stod(f.at(11));
+      t.pass_accuracy_pct = std::stod(f.at(12));
+      t.fouls = std::stoi(f.at(13));
+      t.corners = std::stoi(f.at(14));
+      t.yellow_cards = std::stoi(f.at(15));
+      t.red_cards = std::stoi(f.at(16));
+      row.league_offset = std::stod(f.at(17));
+      t.city = f.at(18);
+      t.state = f.at(19);
+      t.region = f.at(20);
       rows.push_back(std::move(row));
     }
 
@@ -101,7 +101,7 @@ namespace
     std::map<double, std::vector<std::size_t>> divisions;
     for (std::size_t i = 0; i < rows.size(); ++i)
     {
-      divisions[rows[i].league_offset].push_back(i);
+      divisions[rows.at(i).league_offset].push_back(i);
     }
 
     std::vector<TeamStats> derived(rows.size());
@@ -109,15 +109,15 @@ namespace
     {
       std::vector<TeamRawStats> division_stats;
       division_stats.reserve(indices.size());
-      for (std::size_t i : indices)
+      for (const std::size_t i : indices)
       {
-        division_stats.push_back(rows[i].stats);
+        division_stats.push_back(rows.at(i).stats);
       }
 
       const std::vector<TeamStats> division_derived = DeriveTeamStats(division_stats, offset);
       for (std::size_t j = 0; j < indices.size(); ++j)
       {
-        derived[indices[j]] = division_derived[j];
+        derived.at(indices.at(j)) = division_derived.at(j);
       }
     }
     return derived;
@@ -125,10 +125,9 @@ namespace
 
   std::string CapitalizeWord(const std::string& word)
   {
-    const bool is_all_upper =
-      std::all_of(word.begin(),
-                  word.end(),
-                  [](unsigned char c) { return std::isalpha(c) == 0 || std::isupper(c) != 0; });
+    const bool is_all_upper = std::ranges::all_of(
+      word,
+      [](unsigned char c) { return std::isalpha(c) == 0 || std::isupper(c) != 0; });
     if (is_all_upper)
     {
       return word;
@@ -137,11 +136,11 @@ namespace
     std::string result = word;
     if (!result.empty())
     {
-      result[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(result[0])));
+      result.at(0) = static_cast<char>(std::toupper(static_cast<unsigned char>(result.at(0))));
     }
     for (std::size_t i = 1; i < result.size(); ++i)
     {
-      result[i] = static_cast<char>(std::tolower(static_cast<unsigned char>(result[i])));
+      result.at(i) = static_cast<char>(std::tolower(static_cast<unsigned char>(result.at(i))));
     }
     return result;
   }
@@ -155,10 +154,10 @@ namespace
     std::string out;
     for (std::size_t i = 0; i < input.size(); ++i)
     {
-      const auto c = static_cast<unsigned char>(input[i]);
+      const auto c = static_cast<unsigned char>(input.at(i));
       if (c == 0xC3 && i + 1 < input.size())
       {
-        const auto next = static_cast<unsigned char>(input[i + 1]);
+        const auto next = static_cast<unsigned char>(input.at(i + 1));
         switch (next)
         {
         case 0xA1:
@@ -238,7 +237,7 @@ namespace
     return identifier;
   }
 
-  enum class OutputFormat
+  enum class OutputFormat : std::uint8_t
   {
     CPP,
     CSV,
@@ -353,7 +352,7 @@ namespace
               << "See data/example_teams.csv for a filled-in example.\n";
   }
 
-  int Run(std::span<char*> args)
+  int Run(const std::vector<std::string>& args)
   {
     if (args.size() < 2)
     {
@@ -361,7 +360,7 @@ namespace
       return EXIT_FAILURE;
     }
 
-    const std::string input_path{ args[1] };
+    const std::string& input_path{ args.at(1) };
     const std::vector<TeamRow> rows = LoadTeams(input_path);
     if (rows.empty())
     {
@@ -369,7 +368,8 @@ namespace
       return EXIT_FAILURE;
     }
 
-    const OutputFormat format = args.size() >= 3 ? ParseOutputFormat(args[2]) : OutputFormat::CPP;
+    const OutputFormat format =
+      args.size() >= 3 ? ParseOutputFormat(args.at(2)) : OutputFormat::CPP;
 
     const std::vector<TeamStats> derived = DeriveByDivision(rows);
 
@@ -399,7 +399,8 @@ int main(int argc, char** argv)
 {
   try
   {
-    return Run(std::span<char*>{ argv, static_cast<std::size_t>(argc) });
+    const std::span<char*> raw_args{ argv, static_cast<std::size_t>(argc) };
+    return Run(std::vector<std::string>(raw_args.begin(), raw_args.end()));
   }
   catch (const std::exception& error)
   {

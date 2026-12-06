@@ -96,11 +96,11 @@ double fbs::WeatherAccuracyFactor(Weather weather, double severity)
   case Weather::CLEAR:
     return 1.0;
   case Weather::RAIN:
-    return 1.0 - tuning::RAIN_ACCURACY_PENALTY * s;
+    return 1.0 - (tuning::RAIN_ACCURACY_PENALTY * s);
   case Weather::WIND:
-    return 1.0 - tuning::WIND_ACCURACY_PENALTY * s;
+    return 1.0 - (tuning::WIND_ACCURACY_PENALTY * s);
   case Weather::SNOW:
-    return 1.0 - tuning::SNOW_ACCURACY_PENALTY * s;
+    return 1.0 - (tuning::SNOW_ACCURACY_PENALTY * s);
   }
   return 1.0;
 }

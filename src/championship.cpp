@@ -16,6 +16,7 @@ namespace
   std::vector<int> InitialSlots(int teamCount)
   {
     std::vector<int> slots;
+    slots.reserve(static_cast<std::size_t>(teamCount) + 1);
     for (int i = 0; i < teamCount; ++i)
     {
       slots.push_back(i);
@@ -116,8 +117,8 @@ fbs::Championship::Championship(std::vector<TeamConfig> teams, ChampionshipOptio
     std::vector<Fixture> fixtures;
     for (int i = 0; i < half; ++i)
     {
-      const int a = slots[static_cast<std::size_t>(i)];
-      const int b = slots[slots.size() - 1 - static_cast<std::size_t>(i)];
+      const int a = slots.at(static_cast<std::size_t>(i));
+      const int b = slots.at(slots.size() - 1 - static_cast<std::size_t>(i));
       if (a == BYE || b == BYE)
       {
         continue;
@@ -136,7 +137,7 @@ fbs::Championship::Championship(std::vector<TeamConfig> teams, ChampionshipOptio
     for (int round = 0; round < legs; ++round)
     {
       std::vector<Fixture> reversed;
-      for (const Fixture& fixture : m_schedule[static_cast<std::size_t>(round)])
+      for (const Fixture& fixture : m_schedule.at(static_cast<std::size_t>(round)))
       {
         reversed.push_back(Fixture{ .home = fixture.away, .away = fixture.home });
       }
@@ -164,8 +165,8 @@ void fbs::Championship::PlayFixture(const Fixture& fixture,
                                     int round,
                                     std::vector<MatchRecord>& played)
 {
-  TeamConfig& home = m_teams[static_cast<std::size_t>(fixture.home)];
-  TeamConfig& away = m_teams[static_cast<std::size_t>(fixture.away)];
+  TeamConfig& home = m_teams.at(static_cast<std::size_t>(fixture.home));
+  TeamConfig& away = m_teams.at(static_cast<std::size_t>(fixture.away));
 
   std::optional<std::uint64_t> match_seed;
   if (m_options.seed.has_value())
@@ -177,10 +178,10 @@ void fbs::Championship::PlayFixture(const Fixture& fixture,
   MatchEngine engine{ home, away, MatchContext{ home.stats, away.stats }, match_seed };
   const MatchResult result = engine.Simulate();
 
-  UpdateEntry(m_table[static_cast<std::size_t>(fixture.home)],
+  UpdateEntry(m_table.at(static_cast<std::size_t>(fixture.home)),
               result.home_goals,
               result.away_goals);
-  UpdateEntry(m_table[static_cast<std::size_t>(fixture.away)],
+  UpdateEntry(m_table.at(static_cast<std::size_t>(fixture.away)),
               result.away_goals,
               result.home_goals);
 
@@ -205,7 +206,7 @@ std::vector<fbs::MatchRecord> fbs::Championship::SimulateNextRound()
   }
 
   const int round = m_rounds_played + 1;
-  for (const Fixture& fixture : m_schedule[static_cast<std::size_t>(m_rounds_played)])
+  for (const Fixture& fixture : m_schedule.at(static_cast<std::size_t>(m_rounds_played)))
   {
     PlayFixture(fixture, round, played);
   }
@@ -226,7 +227,7 @@ void fbs::Championship::SimulateSeason()
 std::vector<fbs::StandingsEntry> fbs::Championship::Standings() const
 {
   std::vector<StandingsEntry> sorted = m_table;
-  std::sort(sorted.begin(), sorted.end(), RanksAbove);
+  std::ranges::sort(sorted, RanksAbove);
   return sorted;
 }
 

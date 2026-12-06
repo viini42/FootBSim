@@ -15,7 +15,7 @@ namespace fbs
   // defensive or attacking. This pairing of formation names to intent is
   // illustrative, not a claim about how these formations actually play in
   // real football.
-  enum class Formation
+  enum class Formation : std::uint8_t
   {
     FIVE_THREE_TWO,
     FOUR_FOUR_TWO,
@@ -27,7 +27,7 @@ namespace fbs
   // pressing team stamina (same mechanism MatchContext::travel_fatigue
   // already uses to pre-adjust stamina before StaminaDecayFactor) and
   // raises their foul rate; MEDIUM is neutral and the default.
-  enum class PressIntensity
+  enum class PressIntensity : std::uint8_t
   {
     LOW_BLOCK,
     MEDIUM,
@@ -37,7 +37,7 @@ namespace fbs
   // How eagerly a team pushes forward once it wins a midfield duel, versus
   // recycling possession patiently. Scales ZONE_ADVANCE_FRACTION rather
   // than replacing it; BALANCED is neutral and the default.
-  enum class Tempo
+  enum class Tempo : std::uint8_t
   {
     PATIENT,
     BALANCED,

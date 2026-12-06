@@ -35,7 +35,7 @@ namespace
 
   double MoveToward(double current, double target, double rate)
   {
-    return current + (target - current) * rate;
+    return current + ((target - current) * rate);
   }
 
 } // namespace

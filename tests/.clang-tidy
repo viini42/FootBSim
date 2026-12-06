@@ -1,0 +1,11 @@
+---
+# GoogleTest macros expand to code that trips some checks; relax them for tests only.
+InheritParentConfig: true
+Checks: >
+  -cppcoreguidelines-avoid-non-const-global-variables,
+  -cppcoreguidelines-owning-memory,
+  -cppcoreguidelines-special-member-functions,
+  -cppcoreguidelines-non-private-member-variables-in-classes,
+  -readability-function-cognitive-complexity,
+  -bugprone-unchecked-optional-access
+...
