@@ -1,4 +1,4 @@
-#include "footbsim/championship.hpp"
+#include "fbs/championship.hpp"
 
 #include <catch2/catch_test_macros.hpp>
 #include <map>
@@ -6,12 +6,12 @@
 #include <stdexcept>
 #include <utility>
 
-using footbsim::Championship;
-using footbsim::ChampionshipOptions;
-using footbsim::MatchRecord;
-using footbsim::StandingsEntry;
-using footbsim::TeamConfig;
-using footbsim::TeamStats;
+using fbs::Championship;
+using fbs::ChampionshipOptions;
+using fbs::MatchRecord;
+using fbs::StandingsEntry;
+using fbs::TeamConfig;
+using fbs::TeamStats;
 
 namespace
 {

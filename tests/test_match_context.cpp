@@ -1,13 +1,13 @@
-#include "footbsim/match_context.hpp"
-#include "footbsim/team_stats.hpp"
+#include "fbs/match_context.hpp"
+#include "fbs/team_stats.hpp"
 
 #include <catch2/catch_test_macros.hpp>
 
-using footbsim::HomeAdvantageLevel;
-using footbsim::MatchContext;
-using footbsim::RefereeStyle;
-using footbsim::TeamStats;
-using footbsim::TravelFatigueLevel;
+using fbs::HomeAdvantageLevel;
+using fbs::MatchContext;
+using fbs::RefereeStyle;
+using fbs::TeamStats;
+using fbs::TravelFatigueLevel;
 
 namespace
 {
@@ -25,16 +25,16 @@ namespace
 
 TEST_CASE("home advantage NONE applies no boost", "[match_context][home_advantage]")
 {
-  CHECK(footbsim::HomeAdvantageMultiplier(HomeAdvantageLevel::NONE) == 1.0);
+  CHECK(fbs::HomeAdvantageMultiplier(HomeAdvantageLevel::NONE) == 1.0);
 }
 
 TEST_CASE("home advantage multiplier increases with level", "[match_context][home_advantage]")
 {
-  const double none = footbsim::HomeAdvantageMultiplier(HomeAdvantageLevel::NONE);
-  const double slight = footbsim::HomeAdvantageMultiplier(HomeAdvantageLevel::SLIGHT);
-  const double moderate = footbsim::HomeAdvantageMultiplier(HomeAdvantageLevel::MODERATE);
-  const double strong = footbsim::HomeAdvantageMultiplier(HomeAdvantageLevel::STRONG);
-  const double maximum = footbsim::HomeAdvantageMultiplier(HomeAdvantageLevel::MAXIMUM);
+  const double none = fbs::HomeAdvantageMultiplier(HomeAdvantageLevel::NONE);
+  const double slight = fbs::HomeAdvantageMultiplier(HomeAdvantageLevel::SLIGHT);
+  const double moderate = fbs::HomeAdvantageMultiplier(HomeAdvantageLevel::MODERATE);
+  const double strong = fbs::HomeAdvantageMultiplier(HomeAdvantageLevel::STRONG);
+  const double maximum = fbs::HomeAdvantageMultiplier(HomeAdvantageLevel::MAXIMUM);
 
   CHECK(none < slight);
   CHECK(slight < moderate);
@@ -44,15 +44,15 @@ TEST_CASE("home advantage multiplier increases with level", "[match_context][hom
 
 TEST_CASE("referee style BALANCED applies no adjustment", "[match_context][referee]")
 {
-  CHECK(footbsim::RefereeStrictnessMultiplier(RefereeStyle::BALANCED) == 1.0);
+  CHECK(fbs::RefereeStrictnessMultiplier(RefereeStyle::BALANCED) == 1.0);
 }
 
 TEST_CASE("referee strictness multiplier increases with style", "[match_context][referee]")
 {
-  const double lenient = footbsim::RefereeStrictnessMultiplier(RefereeStyle::LENIENT);
-  const double balanced = footbsim::RefereeStrictnessMultiplier(RefereeStyle::BALANCED);
-  const double strict = footbsim::RefereeStrictnessMultiplier(RefereeStyle::STRICT);
-  const double very_strict = footbsim::RefereeStrictnessMultiplier(RefereeStyle::VERY_STRICT);
+  const double lenient = fbs::RefereeStrictnessMultiplier(RefereeStyle::LENIENT);
+  const double balanced = fbs::RefereeStrictnessMultiplier(RefereeStyle::BALANCED);
+  const double strict = fbs::RefereeStrictnessMultiplier(RefereeStyle::STRICT);
+  const double very_strict = fbs::RefereeStrictnessMultiplier(RefereeStyle::VERY_STRICT);
 
   CHECK(lenient < balanced);
   CHECK(balanced < strict);
@@ -61,7 +61,7 @@ TEST_CASE("referee strictness multiplier increases with style", "[match_context]
 
 TEST_CASE("travel fatigue SAME_CITY applies no penalty", "[match_context][travel_fatigue]")
 {
-  CHECK(footbsim::TravelFatiguePenalty(TravelFatigueLevel::SAME_CITY) == 0.0);
+  CHECK(fbs::TravelFatiguePenalty(TravelFatigueLevel::SAME_CITY) == 0.0);
 }
 
 TEST_CASE("travel fatigue penalty increases with distance", "[match_context][travel_fatigue]")
@@ -70,11 +70,11 @@ TEST_CASE("travel fatigue penalty increases with distance", "[match_context][tra
   // than a different region (which spans multiple states), so the penalty
   // ordering is city < state < region here, not alphabetical/declaration
   // order.
-  const double same_city = footbsim::TravelFatiguePenalty(TravelFatigueLevel::SAME_CITY);
-  const double city = footbsim::TravelFatiguePenalty(TravelFatigueLevel::DIFFERENT_CITY);
-  const double state = footbsim::TravelFatiguePenalty(TravelFatigueLevel::DIFFERENT_STATE);
-  const double region = footbsim::TravelFatiguePenalty(TravelFatigueLevel::DIFFERENT_REGION);
-  const double country = footbsim::TravelFatiguePenalty(TravelFatigueLevel::DIFFERENT_COUNTRY);
+  const double same_city = fbs::TravelFatiguePenalty(TravelFatigueLevel::SAME_CITY);
+  const double city = fbs::TravelFatiguePenalty(TravelFatigueLevel::DIFFERENT_CITY);
+  const double state = fbs::TravelFatiguePenalty(TravelFatigueLevel::DIFFERENT_STATE);
+  const double region = fbs::TravelFatiguePenalty(TravelFatigueLevel::DIFFERENT_REGION);
+  const double country = fbs::TravelFatiguePenalty(TravelFatigueLevel::DIFFERENT_COUNTRY);
 
   CHECK(same_city < city);
   CHECK(city < state);
@@ -88,7 +88,7 @@ TEST_CASE("travel fatigue stays a small nudge even at its largest",
   // This is meant as light seasoning on the simulation, not a dominant
   // factor -- guard against it creeping up into something that swings
   // matches on its own.
-  const double country = footbsim::TravelFatiguePenalty(TravelFatigueLevel::DIFFERENT_COUNTRY);
+  const double country = fbs::TravelFatiguePenalty(TravelFatigueLevel::DIFFERENT_COUNTRY);
   CHECK(country <= 15.0);
 }
 
@@ -136,8 +136,8 @@ TEST_CASE("MatchContext leaves every other field at its neutral default",
   const MatchContext context{ home, away };
 
   CHECK(context.home_advantage == HomeAdvantageLevel::MODERATE);
-  CHECK(context.weather == footbsim::Weather::CLEAR);
+  CHECK(context.weather == fbs::Weather::CLEAR);
   CHECK(context.weather_severity == 0.0);
   CHECK(context.referee_strictness == RefereeStyle::BALANCED);
-  CHECK(context.stakes == footbsim::Stakes::NORMAL);
+  CHECK(context.stakes == fbs::Stakes::NORMAL);
 }

@@ -2,7 +2,7 @@
 
 #include <string>
 
-namespace footbsim
+namespace fbs
 {
 
   // Team-level stats only -- no individual players. Ranges are documented per
@@ -30,4 +30,4 @@ namespace footbsim
     double aggression = 50.0; // 0-100: tactical intent, 100 = all-out attack, 0 = fully defensive
   };
 
-} // namespace footbsim
+} // namespace fbs

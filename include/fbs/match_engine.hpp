@@ -1,17 +1,17 @@
 #pragma once
 
-#include "footbsim/match_context.hpp"
-#include "footbsim/match_state.hpp"
-#include "footbsim/pitch_zone.hpp"
-#include "footbsim/rng.hpp"
-#include "footbsim/team_config.hpp"
-#include "footbsim/team_stats.hpp"
-#include "footbsim/tuning.hpp"
+#include "fbs/match_context.hpp"
+#include "fbs/match_state.hpp"
+#include "fbs/pitch_zone.hpp"
+#include "fbs/rng.hpp"
+#include "fbs/team_config.hpp"
+#include "fbs/team_stats.hpp"
+#include "fbs/tuning.hpp"
 
 #include <cstdint>
 #include <optional>
 
-namespace footbsim
+namespace fbs
 {
 
   // ---- Pure statistical primitives -----------------------------------------
@@ -125,4 +125,4 @@ namespace footbsim
     Rng m_rng;
   };
 
-} // namespace footbsim
+} // namespace fbs

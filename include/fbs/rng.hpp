@@ -4,7 +4,7 @@
 #include <optional>
 #include <random>
 
-namespace footbsim
+namespace fbs
 {
 
   // Thin wrapper around std::mt19937_64 so every probability roll in the
@@ -22,4 +22,4 @@ namespace footbsim
     std::mt19937_64 m_engine;
   };
 
-} // namespace footbsim
+} // namespace fbs

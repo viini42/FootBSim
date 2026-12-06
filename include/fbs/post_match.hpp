@@ -1,9 +1,9 @@
 #pragma once
 
-#include "footbsim/match_state.hpp"
-#include "footbsim/team_stats.hpp"
+#include "fbs/match_state.hpp"
+#include "fbs/team_stats.hpp"
 
-namespace footbsim
+namespace fbs
 {
 
   enum class MatchOutcome
@@ -27,4 +27,4 @@ namespace footbsim
   // for the teams' next match.
   void ApplyMatchResult(TeamStats& home, TeamStats& away, const MatchResult& result);
 
-} // namespace footbsim
+} // namespace fbs

@@ -1,13 +1,13 @@
 #pragma once
 
-#include "footbsim/team_config.hpp"
+#include "fbs/team_config.hpp"
 
 #include <cstdint>
 #include <optional>
 #include <string>
 #include <vector>
 
-namespace footbsim
+namespace fbs
 {
 
   struct ChampionshipOptions
@@ -100,4 +100,4 @@ namespace footbsim
   // Prints the table to stdout, one row per team.
   void PrintStandings(const std::vector<StandingsEntry>& standings);
 
-} // namespace footbsim
+} // namespace fbs

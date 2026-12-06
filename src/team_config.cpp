@@ -1,8 +1,8 @@
-#include "footbsim/team_config.hpp"
+#include "fbs/team_config.hpp"
 
-#include "footbsim/tuning.hpp"
+#include "fbs/tuning.hpp"
 
-double footbsim::FormationAggressionOffset(Formation formation)
+double fbs::FormationAggressionOffset(Formation formation)
 {
   switch (formation)
   {
@@ -18,7 +18,7 @@ double footbsim::FormationAggressionOffset(Formation formation)
   return tuning::FORMATION_FOUR_FOUR_TWO_OFFSET;
 }
 
-double footbsim::PressIntensityStaminaCost(PressIntensity pressIntensity)
+double fbs::PressIntensityStaminaCost(PressIntensity pressIntensity)
 {
   switch (pressIntensity)
   {
@@ -32,7 +32,7 @@ double footbsim::PressIntensityStaminaCost(PressIntensity pressIntensity)
   return tuning::PRESS_INTENSITY_MEDIUM_STAMINA_COST;
 }
 
-double footbsim::PressIntensityFoulMultiplier(PressIntensity pressIntensity)
+double fbs::PressIntensityFoulMultiplier(PressIntensity pressIntensity)
 {
   switch (pressIntensity)
   {
@@ -46,7 +46,7 @@ double footbsim::PressIntensityFoulMultiplier(PressIntensity pressIntensity)
   return tuning::PRESS_INTENSITY_MEDIUM_FOUL_MULTIPLIER;
 }
 
-double footbsim::TempoAdvanceMultiplier(Tempo tempo)
+double fbs::TempoAdvanceMultiplier(Tempo tempo)
 {
   switch (tempo)
   {

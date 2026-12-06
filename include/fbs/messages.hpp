@@ -1,10 +1,10 @@
 #pragma once
 
-#include "footbsim/events.hpp"
+#include "fbs/events.hpp"
 
 #include <string>
 
-namespace footbsim::messages
+namespace fbs::messages
 {
 
   // Every player-facing string the engine produces lives here -- the event
@@ -232,4 +232,4 @@ namespace footbsim::messages
     return "SG";
   }
 
-} // namespace footbsim::messages
+} // namespace fbs::messages

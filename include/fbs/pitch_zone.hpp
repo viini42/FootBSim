@@ -1,6 +1,6 @@
 #pragma once
 
-namespace footbsim
+namespace fbs
 {
 
   // Relative to the team currently in possession.
@@ -11,4 +11,4 @@ namespace footbsim
     ATTACKING
   };
 
-} // namespace footbsim
+} // namespace fbs

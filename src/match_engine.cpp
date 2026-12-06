@@ -1,14 +1,14 @@
-#include "footbsim/match_engine.hpp"
+#include "fbs/match_engine.hpp"
 
-#include "footbsim/messages.hpp"
-#include "footbsim/tuning.hpp"
+#include "fbs/messages.hpp"
+#include "fbs/tuning.hpp"
 
 #include <algorithm>
 #include <cmath>
 
 // ---- Pure statistical primitives -----------------------------------------
 
-double footbsim::EffectiveAttack(const TeamStats& stats, const AttackFactors& factors)
+double fbs::EffectiveAttack(const TeamStats& stats, const AttackFactors& factors)
 {
   const double form_factor = 1.0 + stats.form / tuning::ATTACK_FORM_SCALE;
   const double base = stats.attack * form_factor * factors.stamina * factors.home *
@@ -16,7 +16,7 @@ double footbsim::EffectiveAttack(const TeamStats& stats, const AttackFactors& fa
   return std::max(1.0, base + factors.morale_noise);
 }
 
-double footbsim::EffectiveDefense(const TeamStats& stats, const DefenseFactors& factors)
+double fbs::EffectiveDefense(const TeamStats& stats, const DefenseFactors& factors)
 {
   const double form_factor = 1.0 + stats.form / tuning::DEFENSE_FORM_SCALE;
   const double base =
@@ -24,7 +24,7 @@ double footbsim::EffectiveDefense(const TeamStats& stats, const DefenseFactors& 
   return std::max(1.0, base + factors.morale_noise);
 }
 
-double footbsim::StaminaDecayFactor(double baseStamina, int minute)
+double fbs::StaminaDecayFactor(double baseStamina, int minute)
 {
   const double minute_frac = std::clamp(static_cast<double>(minute) / 90.0, 0.0, 1.0);
   const double fatigue_susceptibility = std::clamp((100.0 - baseStamina) / 100.0, 0.0, 1.0);
@@ -34,41 +34,41 @@ double footbsim::StaminaDecayFactor(double baseStamina, int minute)
   return std::clamp(1.0 - decay, tuning::STAMINA_DECAY_FLOOR, 1.0);
 }
 
-double footbsim::AggressionAttackFactor(double aggression)
+double fbs::AggressionAttackFactor(double aggression)
 {
   const double a = std::clamp(aggression, 0.0, 100.0);
   return 1.0 + (a - 50.0) /
                  tuning::AGGRESSION_ATTACK_SCALE; // 0.75 (fully defensive) .. 1.25 (all-out attack)
 }
 
-double footbsim::AggressionDefenseFactor(double aggression)
+double fbs::AggressionDefenseFactor(double aggression)
 {
   const double a = std::clamp(aggression, 0.0, 100.0);
   return 1.0 - (a - 50.0) /
                  tuning::AGGRESSION_DEFENSE_SCALE; // 1.2 (fully defensive) .. 0.8 (all-out attack)
 }
 
-double footbsim::AggressionPressureFactor(double aggression)
+double fbs::AggressionPressureFactor(double aggression)
 {
   const double a = std::clamp(aggression, 0.0, 100.0);
   return 1.0 + (a - 50.0) /
                  tuning::AGGRESSION_PRESSURE_SCALE; // 0.8 (fully defensive) .. 1.2 (all-out attack)
 }
 
-double footbsim::EffectiveAggression(const TeamConfig& team)
+double fbs::EffectiveAggression(const TeamConfig& team)
 {
   return std::clamp(team.stats.aggression + FormationAggressionOffset(team.formation), 0.0, 100.0);
 }
 
-double footbsim::Sigmoid(double x)
+double fbs::Sigmoid(double x)
 {
   return 1.0 / (1.0 + std::exp(-x));
 }
 
-double footbsim::DuelProbability(double effectiveAttacker,
-                                 double effectiveDefender,
-                                 double steepness,
-                                 double bias)
+double fbs::DuelProbability(double effectiveAttacker,
+                            double effectiveDefender,
+                            double steepness,
+                            double bias)
 {
   const double gap = effectiveAttacker - effectiveDefender;
   const double compressed_gap =
@@ -78,23 +78,23 @@ double footbsim::DuelProbability(double effectiveAttacker,
 
 // ---- Engine ---------------------------------------------------------------
 
-footbsim::MatchEngine::MatchEngine(TeamConfig home,
-                                   TeamConfig away,
-                                   MatchContext context,
-                                   std::optional<std::uint64_t> seed) :
+fbs::MatchEngine::MatchEngine(TeamConfig home,
+                              TeamConfig away,
+                              MatchContext context,
+                              std::optional<std::uint64_t> seed) :
     m_home{ std::move(home) }, m_away{ std::move(away) }, m_context{ context }, m_rng{ seed }
 {
 }
 
-bool footbsim::MatchEngine::DecideFirstPossession()
+bool fbs::MatchEngine::DecideFirstPossession()
 {
   const double home_mid = m_home.stats.midfield * HomeAdvantageMultiplier(m_context.home_advantage);
   const double away_mid = m_away.stats.midfield;
   return m_rng.Bernoulli(DuelProbability(home_mid, away_mid, tuning::KICKOFF_DUEL_STEEPNESS));
 }
 
-footbsim::MatchEngine::MinuteEffectiveStats
-footbsim::MatchEngine::ComputeMinuteStats(bool homeHasBall, int minute)
+fbs::MatchEngine::MinuteEffectiveStats fbs::MatchEngine::ComputeMinuteStats(bool homeHasBall,
+                                                                            int minute)
 {
   const TeamConfig& possessing = homeHasBall ? m_home : m_away;
   const TeamConfig& defending = homeHasBall ? m_away : m_home;
@@ -139,7 +139,7 @@ footbsim::MatchEngine::ComputeMinuteStats(bool homeHasBall, int minute)
   return eff;
 }
 
-void footbsim::MatchEngine::MaybeGenerateFoul(bool homeIsDefending, int minute, MatchResult& result)
+void fbs::MatchEngine::MaybeGenerateFoul(bool homeIsDefending, int minute, MatchResult& result)
 {
   const TeamConfig& defending = homeIsDefending ? m_home : m_away;
   TeamMatchState& def_state = homeIsDefending ? result.home_state : result.away_state;
@@ -199,10 +199,10 @@ void footbsim::MatchEngine::MaybeGenerateFoul(bool homeIsDefending, int minute, 
   }
 }
 
-void footbsim::MatchEngine::ResolveMidfieldZone(BallState& ball,
-                                                const MinuteEffectiveStats& eff,
-                                                int minute,
-                                                MatchResult& result)
+void fbs::MatchEngine::ResolveMidfieldZone(BallState& ball,
+                                           const MinuteEffectiveStats& eff,
+                                           int minute,
+                                           MatchResult& result)
 {
   const TeamConfig& possessing = ball.home_has_ball ? m_home : m_away;
   const double p_advance = DuelProbability(eff.possessing_midfield,
@@ -243,10 +243,10 @@ void footbsim::MatchEngine::ResolveMidfieldZone(BallState& ball,
   }
 }
 
-void footbsim::MatchEngine::ResolveAttackingZone(BallState& ball,
-                                                 const MinuteEffectiveStats& eff,
-                                                 int minute,
-                                                 MatchResult& result)
+void fbs::MatchEngine::ResolveAttackingZone(BallState& ball,
+                                            const MinuteEffectiveStats& eff,
+                                            int minute,
+                                            MatchResult& result)
 {
   const TeamConfig& possessing = ball.home_has_ball ? m_home : m_away;
   const TeamConfig& defending = ball.home_has_ball ? m_away : m_home;
@@ -374,7 +374,7 @@ void footbsim::MatchEngine::ResolveAttackingZone(BallState& ball,
   ball.zone = PitchZone::MIDFIELD;
 }
 
-footbsim::MatchResult footbsim::MatchEngine::Simulate()
+fbs::MatchResult fbs::MatchEngine::Simulate()
 {
   MatchResult result;
   result.log.push_back({ 0, EventType::KICKOFF, "", PitchZone::MIDFIELD, messages::Kickoff() });

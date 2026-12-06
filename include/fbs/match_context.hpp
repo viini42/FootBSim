@@ -1,9 +1,9 @@
 #pragma once
 
-#include "footbsim/team_stats.hpp"
-#include "footbsim/tuning.hpp"
+#include "fbs/team_stats.hpp"
+#include "fbs/tuning.hpp"
 
-namespace footbsim
+namespace fbs
 {
 
   enum class Weather
@@ -88,4 +88,4 @@ namespace footbsim
   // Multiplier applied to morale-driven noise; >1.0 means more chaotic matches.
   double StakesVarianceFactor(Stakes stakes);
 
-} // namespace footbsim
+} // namespace fbs

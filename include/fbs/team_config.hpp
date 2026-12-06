@@ -1,8 +1,8 @@
 #pragma once
 
-#include "footbsim/team_stats.hpp"
+#include "fbs/team_stats.hpp"
 
-namespace footbsim
+namespace fbs
 {
 
   // Attacking/defensive mentality, expressed as a fixed set of named
@@ -72,4 +72,4 @@ namespace footbsim
   // pushes forward immediately versus recycling possession.
   double TempoAdvanceMultiplier(Tempo tempo);
 
-} // namespace footbsim
+} // namespace fbs

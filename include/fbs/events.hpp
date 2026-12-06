@@ -1,10 +1,10 @@
 #pragma once
 
-#include "footbsim/pitch_zone.hpp"
+#include "fbs/pitch_zone.hpp"
 
 #include <string>
 
-namespace footbsim
+namespace fbs
 {
 
   enum class EventType
@@ -34,4 +34,4 @@ namespace footbsim
     std::string description;
   };
 
-} // namespace footbsim
+} // namespace fbs

@@ -7,7 +7,7 @@ namespace team_stats_tool
 {
 
   // Output of DeriveTeamStats: the same fields, scales and defaults as the
-  // engine's footbsim::TeamStats (include/footbsim/team_stats.hpp), kept as
+  // engine's fbs::TeamStats (include/fbs/team_stats.hpp), kept as
   // a separate struct so this tool builds without the main project. Keep the
   // two in sync when TeamStats changes.
   struct DerivedTeamStats
@@ -43,7 +43,7 @@ namespace team_stats_tool
 
     // Home location -- identity/metadata, passed straight through to the
     // derived stats untouched, not used in any derivation formula.
-    // See footbsim::TeamStats::city/state/region for the field conventions.
+    // See fbs::TeamStats::city/state/region for the field conventions.
     std::string city;
     std::string state;
     std::string region;

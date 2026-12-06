@@ -1,11 +1,11 @@
 #pragma once
 
-#include "footbsim/events.hpp"
+#include "fbs/events.hpp"
 
 #include <string>
 #include <vector>
 
-namespace footbsim
+namespace fbs
 {
 
   struct TeamMatchState
@@ -33,4 +33,4 @@ namespace footbsim
     void PrintLog(const std::string& homeName, const std::string& awayName) const;
   };
 
-} // namespace footbsim
+} // namespace fbs

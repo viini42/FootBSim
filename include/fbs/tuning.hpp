@@ -1,6 +1,6 @@
 #pragma once
 
-namespace footbsim::tuning
+namespace fbs::tuning
 {
 
   // All match-simulation "magic numbers" live here, grouped by what they
@@ -220,4 +220,4 @@ namespace footbsim::tuning
   constexpr double RIVALRY_VARIANCE = 1.3; // morale-noise multiplier for a rivalry match
   constexpr double FINAL_VARIANCE = 1.6;   // morale-noise multiplier for a final
 
-} // namespace footbsim::tuning
+} // namespace fbs::tuning

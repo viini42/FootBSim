@@ -1,38 +1,38 @@
-#include "footbsim/post_match.hpp"
+#include "fbs/post_match.hpp"
 
-#include "footbsim/tuning.hpp"
+#include "fbs/tuning.hpp"
 
 #include <algorithm>
 
 namespace
 {
 
-  double FormTarget(footbsim::MatchOutcome outcome)
+  double FormTarget(fbs::MatchOutcome outcome)
   {
     switch (outcome)
     {
-    case footbsim::MatchOutcome::WIN:
-      return footbsim::tuning::FORM_TARGET_WIN;
-    case footbsim::MatchOutcome::DRAW:
-      return footbsim::tuning::FORM_TARGET_DRAW;
-    case footbsim::MatchOutcome::LOSS:
-      return footbsim::tuning::FORM_TARGET_LOSS;
+    case fbs::MatchOutcome::WIN:
+      return fbs::tuning::FORM_TARGET_WIN;
+    case fbs::MatchOutcome::DRAW:
+      return fbs::tuning::FORM_TARGET_DRAW;
+    case fbs::MatchOutcome::LOSS:
+      return fbs::tuning::FORM_TARGET_LOSS;
     }
-    return footbsim::tuning::FORM_TARGET_DRAW;
+    return fbs::tuning::FORM_TARGET_DRAW;
   }
 
-  double MoraleTarget(footbsim::MatchOutcome outcome)
+  double MoraleTarget(fbs::MatchOutcome outcome)
   {
     switch (outcome)
     {
-    case footbsim::MatchOutcome::WIN:
-      return footbsim::tuning::MORALE_TARGET_WIN;
-    case footbsim::MatchOutcome::DRAW:
-      return footbsim::tuning::MORALE_TARGET_DRAW;
-    case footbsim::MatchOutcome::LOSS:
-      return footbsim::tuning::MORALE_TARGET_LOSS;
+    case fbs::MatchOutcome::WIN:
+      return fbs::tuning::MORALE_TARGET_WIN;
+    case fbs::MatchOutcome::DRAW:
+      return fbs::tuning::MORALE_TARGET_DRAW;
+    case fbs::MatchOutcome::LOSS:
+      return fbs::tuning::MORALE_TARGET_LOSS;
     }
-    return footbsim::tuning::MORALE_TARGET_DRAW;
+    return fbs::tuning::MORALE_TARGET_DRAW;
   }
 
   double MoveToward(double current, double target, double rate)
@@ -42,7 +42,7 @@ namespace
 
 } // namespace
 
-footbsim::MatchOutcome footbsim::OutcomeFor(int goalsFor, int goalsAgainst)
+fbs::MatchOutcome fbs::OutcomeFor(int goalsFor, int goalsAgainst)
 {
   if (goalsFor > goalsAgainst)
   {
@@ -51,7 +51,7 @@ footbsim::MatchOutcome footbsim::OutcomeFor(int goalsFor, int goalsAgainst)
   return goalsFor == goalsAgainst ? MatchOutcome::DRAW : MatchOutcome::LOSS;
 }
 
-void footbsim::ApplyMatchOutcome(TeamStats& stats, MatchOutcome outcome)
+void fbs::ApplyMatchOutcome(TeamStats& stats, MatchOutcome outcome)
 {
   stats.form = std::clamp(MoveToward(stats.form, FormTarget(outcome), tuning::FORM_UPDATE_RATE),
                           tuning::FORM_TARGET_LOSS,
@@ -62,7 +62,7 @@ void footbsim::ApplyMatchOutcome(TeamStats& stats, MatchOutcome outcome)
                100.0);
 }
 
-void footbsim::ApplyMatchResult(TeamStats& home, TeamStats& away, const MatchResult& result)
+void fbs::ApplyMatchResult(TeamStats& home, TeamStats& away, const MatchResult& result)
 {
   ApplyMatchOutcome(home, OutcomeFor(result.home_goals, result.away_goals));
   ApplyMatchOutcome(away, OutcomeFor(result.away_goals, result.home_goals));

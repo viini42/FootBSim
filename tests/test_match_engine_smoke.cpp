@@ -1,20 +1,20 @@
-#include "footbsim/match_context.hpp"
-#include "footbsim/match_engine.hpp"
-#include "footbsim/team_config.hpp"
+#include "fbs/match_context.hpp"
+#include "fbs/match_engine.hpp"
+#include "fbs/team_config.hpp"
 
 #include <catch2/catch_test_macros.hpp>
 #include <cstdint>
 #include <set>
 #include <utility>
 
-using footbsim::Formation;
-using footbsim::MatchContext;
-using footbsim::MatchEngine;
-using footbsim::MatchResult;
-using footbsim::PressIntensity;
-using footbsim::TeamConfig;
-using footbsim::TeamStats;
-using footbsim::Tempo;
+using fbs::Formation;
+using fbs::MatchContext;
+using fbs::MatchEngine;
+using fbs::MatchResult;
+using fbs::PressIntensity;
+using fbs::TeamConfig;
+using fbs::TeamStats;
+using fbs::Tempo;
 
 namespace
 {
@@ -50,8 +50,8 @@ TEST_CASE("seeded match completes and produces a sane scoreline", "[engine][smok
   const MatchResult result = engine.Simulate();
 
   CHECK_FALSE(result.log.empty());
-  CHECK(result.log.front().type == footbsim::EventType::KICKOFF);
-  CHECK(result.log.back().type == footbsim::EventType::FULL_TIME);
+  CHECK(result.log.front().type == fbs::EventType::KICKOFF);
+  CHECK(result.log.back().type == fbs::EventType::FULL_TIME);
 
   CHECK(result.home_goals >= 0);
   CHECK(result.away_goals >= 0);
@@ -222,11 +222,11 @@ TEST_CASE("match log agrees with the stat counters across many seeds", "[engine]
     int away_goal_events = 0;
     int last_minute = 0;
     bool minutes_in_order = true;
-    for (const footbsim::MatchEvent& event : result.log)
+    for (const fbs::MatchEvent& event : result.log)
     {
       minutes_in_order = minutes_in_order && event.minute >= last_minute;
       last_minute = event.minute;
-      if (event.type == footbsim::EventType::GOAL)
+      if (event.type == fbs::EventType::GOAL)
       {
         (event.team == home.name ? home_goal_events : away_goal_events)++;
       }
@@ -236,7 +236,7 @@ TEST_CASE("match log agrees with the stat counters across many seeds", "[engine]
     CHECK(minutes_in_order);
     CHECK(home_goal_events == result.home_goals);
     CHECK(away_goal_events == result.away_goals);
-    for (const footbsim::TeamMatchState* state : { &result.home_state, &result.away_state })
+    for (const fbs::TeamMatchState* state : { &result.home_state, &result.away_state })
     {
       CHECK(state->goals <= state->shots_on_target);
       CHECK(state->shots_on_target <= state->shots);
