@@ -1,9 +1,5 @@
 #pragma once
 
-#include <cstdint>
-#include <optional>
-#include <random>
-
 namespace fbs
 {
 
@@ -12,7 +8,7 @@ namespace fbs
   class Rng
   {
   public:
-    explicit Rng(std::optional<std::uint64_t> seed = std::nullopt);
+    explicit Rng(std::optional<std::uint64_t> seed);
 
     double Uniform01();
     bool Bernoulli(double probability);

@@ -2,11 +2,6 @@
 
 #include "fbs/team_config.hpp"
 
-#include <cstdint>
-#include <optional>
-#include <string>
-#include <vector>
-
 namespace fbs
 {
 
@@ -58,7 +53,7 @@ namespace fbs
   {
   public:
     // Throws std::invalid_argument for fewer than two teams.
-    explicit Championship(std::vector<TeamConfig> teams, ChampionshipOptions options = {});
+    Championship(std::vector<TeamConfig> teams, ChampionshipOptions options);
 
     int RoundCount() const;
     int RoundsPlayed() const;

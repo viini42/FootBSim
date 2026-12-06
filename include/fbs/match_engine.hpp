@@ -8,9 +8,6 @@
 #include "fbs/team_stats.hpp"
 #include "fbs/tuning.hpp"
 
-#include <cstdint>
-#include <optional>
-
 namespace fbs
 {
 
@@ -70,14 +67,15 @@ namespace fbs
 
   // Probability that "attacker" wins a duel against "defender" -- used for
   // zone advancement, shot outcomes, and first-possession rolls alike.
+  // `steepness` is one of the tuning::*_DUEL_STEEPNESS constants.
   // `bias` shifts the baseline for two evenly-matched sides away from a
   // 50/50 coin flip (e.g. possession retention, where real passing success
-  // is well above chance); leave at 0 for duels that should be a true
+  // is well above chance); pass 0 for duels that should be a true
   // coin flip between equal sides (kickoff, goal conversion).
   double DuelProbability(double effectiveAttacker,
                          double effectiveDefender,
-                         double steepness = tuning::ZONE_DUEL_STEEPNESS,
-                         double bias = 0.0);
+                         double steepness,
+                         double bias);
 
   // ---- Engine ---------------------------------------------------------------
 
@@ -87,7 +85,7 @@ namespace fbs
     MatchEngine(TeamConfig home,
                 TeamConfig away,
                 MatchContext context,
-                std::optional<std::uint64_t> seed = std::nullopt);
+                std::optional<std::uint64_t> seed);
 
     MatchResult Simulate();
 

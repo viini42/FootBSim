@@ -2,8 +2,6 @@
 
 #include "fbs/tuning.hpp"
 
-#include <algorithm>
-
 namespace
 {
 

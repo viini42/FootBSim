@@ -2,8 +2,6 @@
 
 #include "fbs/pitch_zone.hpp"
 
-#include <string>
-
 namespace fbs
 {
 

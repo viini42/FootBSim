@@ -1,25 +1,16 @@
-include(FetchContent)
-FetchContent_Declare(
-    Catch2
-    GIT_REPOSITORY https://github.com/catchorg/Catch2.git
-    GIT_TAG v3.16.0
-)
-FetchContent_MakeAvailable(Catch2)
+add_executable(
+  footbsim_tests
+  championship_test.cpp
+  core/assert_test.cpp
+  match_context_test.cpp
+  match_engine_test.cpp
+  post_match_test.cpp
+  team_config_test.cpp
+  team_stats_deriver_test.cpp)
+target_link_libraries(footbsim_tests PRIVATE footbsim::core GTest::gtest_main GTest::gmock)
 
-add_executable(footbsim_tests
-    test_championship.cpp
-    test_effective_stats.cpp
-    test_event_probabilities.cpp
-    test_match_context.cpp
-    test_match_engine_smoke.cpp
-    test_post_match.cpp
-    test_team_config.cpp
-)
+target_precompile_headers(footbsim_tests PRIVATE pch.hpp)
 
-target_link_libraries(footbsim_tests PRIVATE footbsim_core Catch2::Catch2WithMain)
-footbsim_set_warnings(footbsim_tests)
+footbsim_configure_target(footbsim_tests)
 
-list(APPEND CMAKE_MODULE_PATH ${Catch2_SOURCE_DIR}/extras)
-include(CTest)
-include(Catch)
-catch_discover_tests(footbsim_tests)
+gtest_discover_tests(footbsim_tests DISCOVERY_MODE PRE_TEST)

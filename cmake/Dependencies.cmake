@@ -1,0 +1,26 @@
+# Third-party dependencies, fetched with FetchContent.
+# Rules:
+#   * Pin every dependency to an exact release (tag archive URL + SHA256).
+#   * Mark them SYSTEM so their headers never trigger our warnings/clang-tidy.
+#   * Never call footbsim_configure_target() on third-party targets.
+#   * Guard each dependency with the existing option of the target that uses it
+#     (FOOTBSIM_BUILD_TESTS, FOOTBSIM_BUILD_APP); library dependencies are unguarded.
+include_guard(GLOBAL)
+include(FetchContent)
+
+# --- GoogleTest (tests only) -------------------------------------------------
+if(FOOTBSIM_BUILD_TESTS)
+  set(gtest_force_shared_crt ON CACHE BOOL "" FORCE) # match MSVC runtime of our targets
+  set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
+  set(BUILD_GMOCK ON CACHE BOOL "" FORCE)
+
+  FetchContent_Declare(
+    googletest
+    URL https://github.com/google/googletest/archive/refs/tags/v1.17.0.tar.gz
+    URL_HASH SHA256=65fab701d9829d38cb77c14acdc431d2108bfdbf8979e40eb8ae567edf10b27c
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+    SYSTEM)
+  FetchContent_MakeAvailable(googletest)
+
+  include(GoogleTest)
+endif()

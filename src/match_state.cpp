@@ -2,9 +2,6 @@
 
 #include "fbs/messages.hpp"
 
-#include <iomanip>
-#include <iostream>
-
 namespace
 {
 

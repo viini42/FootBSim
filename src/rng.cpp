@@ -1,7 +1,5 @@
 #include "fbs/rng.hpp"
 
-#include <algorithm>
-
 namespace
 {
 

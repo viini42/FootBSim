@@ -2,8 +2,6 @@
 
 #include "fbs/events.hpp"
 
-#include <string>
-
 namespace fbs::messages
 {
 

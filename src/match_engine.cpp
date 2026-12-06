@@ -3,9 +3,6 @@
 #include "fbs/messages.hpp"
 #include "fbs/tuning.hpp"
 
-#include <algorithm>
-#include <cmath>
-
 // ---- Pure statistical primitives -----------------------------------------
 
 double fbs::EffectiveAttack(const TeamStats& stats, const AttackFactors& factors)
@@ -82,7 +79,10 @@ fbs::MatchEngine::MatchEngine(TeamConfig home,
                               TeamConfig away,
                               MatchContext context,
                               std::optional<std::uint64_t> seed) :
-    m_home{ std::move(home) }, m_away{ std::move(away) }, m_context{ context }, m_rng{ seed }
+  m_home{ std::move(home) },
+  m_away{ std::move(away) },
+  m_context{ context },
+  m_rng{ seed }
 {
 }
 
@@ -90,7 +90,7 @@ bool fbs::MatchEngine::DecideFirstPossession()
 {
   const double home_mid = m_home.stats.midfield * HomeAdvantageMultiplier(m_context.home_advantage);
   const double away_mid = m_away.stats.midfield;
-  return m_rng.Bernoulli(DuelProbability(home_mid, away_mid, tuning::KICKOFF_DUEL_STEEPNESS));
+  return m_rng.Bernoulli(DuelProbability(home_mid, away_mid, tuning::KICKOFF_DUEL_STEEPNESS, 0.0));
 }
 
 fbs::MatchEngine::MinuteEffectiveStats fbs::MatchEngine::ComputeMinuteStats(bool homeHasBall,
@@ -300,9 +300,11 @@ void fbs::MatchEngine::ResolveAttackingZone(BallState& ball,
                          ball.zone,
                          messages::TakeShot(possessing.stats.name) });
 
-  const double p_goal =
-    DuelProbability(eff.possessing_attack, eff.defending_defense, tuning::GOAL_DUEL_STEEPNESS) *
-    tuning::GOAL_CONVERSION_SCALE;
+  const double p_goal = DuelProbability(eff.possessing_attack,
+                                        eff.defending_defense,
+                                        tuning::GOAL_DUEL_STEEPNESS,
+                                        0.0) *
+                        tuning::GOAL_CONVERSION_SCALE;
   const double shot_roll = m_rng.Uniform01();
 
   if (shot_roll < p_goal)

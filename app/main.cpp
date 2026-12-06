@@ -1,19 +1,8 @@
-#include "team_stats_deriver.hpp"
+#include "fbs/team_stats_deriver.hpp"
 
-#include <algorithm>
-#include <cctype>
-#include <fstream>
-#include <iomanip>
-#include <iostream>
-#include <map>
-#include <sstream>
-#include <stdexcept>
-#include <string>
-#include <vector>
-
-using team_stats_tool::DerivedTeamStats;
-using team_stats_tool::DeriveTeamStats;
-using team_stats_tool::TeamRawStats;
+using fbs::DeriveTeamStats;
+using fbs::TeamRawStats;
+using fbs::TeamStats;
 
 namespace
 {
@@ -21,7 +10,7 @@ namespace
   constexpr int EXPECTED_COLUMNS = 21;
 
   // One CSV row: a team's raw stats plus which division it belongs to,
-  // expressed as that division's league_strength_offset. Rows sharing the
+  // expressed as that division's league strength offset. Rows sharing the
   // same offset are z-scored together as one division (see LoadTeams).
   struct TeamRow
   {
@@ -107,7 +96,7 @@ namespace
   // league_offset) only against its own division-mates -- mixing divisions
   // into one DeriveTeamStats() call would defeat its within-batch z-score.
   // Returns results in the same order as `rows`.
-  std::vector<DerivedTeamStats> DeriveByDivision(const std::vector<TeamRow>& rows)
+  std::vector<TeamStats> DeriveByDivision(const std::vector<TeamRow>& rows)
   {
     std::map<double, std::vector<std::size_t>> divisions;
     for (std::size_t i = 0; i < rows.size(); ++i)
@@ -115,7 +104,7 @@ namespace
       divisions[rows[i].league_offset].push_back(i);
     }
 
-    std::vector<DerivedTeamStats> derived(rows.size());
+    std::vector<TeamStats> derived(rows.size());
     for (const auto& [offset, indices] : divisions)
     {
       std::vector<TeamRawStats> division_stats;
@@ -125,8 +114,7 @@ namespace
         division_stats.push_back(rows[i].stats);
       }
 
-      const std::vector<DerivedTeamStats> division_derived =
-        DeriveTeamStats(division_stats, offset);
+      const std::vector<TeamStats> division_derived = DeriveTeamStats(division_stats, offset);
       for (std::size_t j = 0; j < indices.size(); ++j)
       {
         derived[indices[j]] = division_derived[j];
@@ -269,10 +257,10 @@ namespace
     throw std::runtime_error("unknown output format '" + value + "' (expected cpp or csv)");
   }
 
-  void PrintCppRoster(const std::vector<DerivedTeamStats>& derived)
+  void PrintCppRoster(const std::vector<TeamStats>& derived)
   {
     std::cout << "// Paste into a roster header:\n\n";
-    for (const DerivedTeamStats& stat : derived)
+    for (const TeamStats& stat : derived)
     {
       std::cout << "  inline TeamStats " << MakeIdentifier(stat.name) << "()\n";
       std::cout << "  {\n";
@@ -295,18 +283,33 @@ namespace
     }
   }
 
-  void PrintCsvRoster(const std::vector<DerivedTeamStats>& derived)
+  void PrintCsvRoster(const std::vector<TeamStats>& derived)
   {
     std::cout << "name,attack,defense,midfield,discipline,aggression,form,stamina,morale,city,"
                  "state,region\n";
     std::cout << std::fixed << std::setprecision(1);
-    for (const DerivedTeamStats& stat : derived)
+    for (const TeamStats& stat : derived)
     {
       std::cout << stat.name << ',' << stat.attack << ',' << stat.defense << ',' << stat.midfield
                 << ',' << stat.discipline << ',' << stat.aggression << ',' << stat.form << ','
                 << stat.stamina << ',' << stat.morale << ',' << stat.city << ',' << stat.state
                 << ',' << stat.region << '\n';
     }
+  }
+
+  void PrintSummary(const std::vector<TeamStats>& derived)
+  {
+    std::cerr << std::left << std::setw(20) << "Team" << std::right << std::setw(6) << "ATT"
+              << std::setw(6) << "DEF" << std::setw(6) << "MID" << std::setw(6) << "DISC"
+              << std::setw(6) << "AGG" << "\n";
+    for (const TeamStats& stat : derived)
+    {
+      std::cerr << std::left << std::setw(20) << stat.name << std::right << std::fixed
+                << std::setprecision(1) << std::setw(6) << stat.attack << std::setw(6)
+                << stat.defense << std::setw(6) << stat.midfield << std::setw(6) << stat.discipline
+                << std::setw(6) << stat.aggression << "\n";
+    }
+    std::cerr << "\n";
   }
 
   void PrintUsage()
@@ -350,74 +353,65 @@ namespace
               << "See data/example_teams.csv for a filled-in example.\n";
   }
 
+  int Run(std::span<char*> args)
+  {
+    if (args.size() < 2)
+    {
+      PrintUsage();
+      return EXIT_FAILURE;
+    }
+
+    const std::string input_path{ args[1] };
+    const std::vector<TeamRow> rows = LoadTeams(input_path);
+    if (rows.empty())
+    {
+      std::cerr << "error: no teams found in " << input_path << "\n";
+      return EXIT_FAILURE;
+    }
+
+    const OutputFormat format = args.size() >= 3 ? ParseOutputFormat(args[2]) : OutputFormat::CPP;
+
+    const std::vector<TeamStats> derived = DeriveByDivision(rows);
+
+    // The human-readable summary always goes to stderr, not stdout, so
+    // stdout stays clean for whichever export format was requested (e.g.
+    // `footbsim_team_stats_tool in.csv csv > roster.csv` should produce a
+    // valid CSV file, not that file with a table pasted above it).
+    PrintSummary(derived);
+
+    switch (format)
+    {
+    case OutputFormat::CPP:
+      PrintCppRoster(derived);
+      break;
+    case OutputFormat::CSV:
+      PrintCsvRoster(derived);
+      break;
+    }
+
+    return EXIT_SUCCESS;
+  }
+
 } // namespace
 
+// Boundary: exceptions are caught here and nowhere below.
 int main(int argc, char** argv)
 {
-  if (argc < 2)
-  {
-    PrintUsage();
-    return 1;
-  }
-
-  std::vector<TeamRow> rows;
   try
   {
-    rows = LoadTeams(argv[1]);
+    return Run(std::span<char*>{ argv, static_cast<std::size_t>(argc) });
   }
-  catch (const std::exception& e)
+  catch (const std::exception& error)
   {
-    std::cerr << "error: " << e.what() << "\n";
-    return 1;
+    // std::cerr could throw again here; fputs cannot.
+    std::fputs("error: ", stderr);
+    std::fputs(error.what(), stderr);
+    std::fputs("\n", stderr);
+    return EXIT_FAILURE;
   }
-
-  if (rows.empty())
+  catch (...)
   {
-    std::cerr << "error: no teams found in " << argv[1] << "\n";
-    return 1;
+    std::fputs("error: unknown error\n", stderr);
+    return EXIT_FAILURE;
   }
-
-  OutputFormat format = OutputFormat::CPP;
-  try
-  {
-    if (argc >= 3)
-    {
-      format = ParseOutputFormat(argv[2]);
-    }
-  }
-  catch (const std::exception& e)
-  {
-    std::cerr << "error: " << e.what() << "\n";
-    return 1;
-  }
-
-  const std::vector<DerivedTeamStats> derived = DeriveByDivision(rows);
-
-  // The human-readable summary always goes to stderr, not stdout, so
-  // stdout stays clean for whichever export format was requested (e.g.
-  // `footbsim_team_stats_tool in.csv csv > roster.csv` should produce a
-  // valid CSV file, not that file with a table pasted above it).
-  std::cerr << std::left << std::setw(20) << "Team" << std::right << std::setw(6) << "ATT"
-            << std::setw(6) << "DEF" << std::setw(6) << "MID" << std::setw(6) << "DISC"
-            << std::setw(6) << "AGG" << "\n";
-  for (const DerivedTeamStats& stat : derived)
-  {
-    std::cerr << std::left << std::setw(20) << stat.name << std::right << std::fixed
-              << std::setprecision(1) << std::setw(6) << stat.attack << std::setw(6) << stat.defense
-              << std::setw(6) << stat.midfield << std::setw(6) << stat.discipline << std::setw(6)
-              << stat.aggression << "\n";
-  }
-  std::cerr << "\n";
-
-  switch (format)
-  {
-  case OutputFormat::CPP:
-    PrintCppRoster(derived);
-    break;
-  case OutputFormat::CSV:
-    PrintCsvRoster(derived);
-    break;
-  }
-
-  return 0;
 }

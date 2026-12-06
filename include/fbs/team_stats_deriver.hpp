@@ -1,31 +1,9 @@
 #pragma once
 
-#include <string>
-#include <vector>
+#include "fbs/team_stats.hpp"
 
-namespace team_stats_tool
+namespace fbs
 {
-
-  // Output of DeriveTeamStats: the same fields, scales and defaults as the
-  // engine's fbs::TeamStats (include/fbs/team_stats.hpp), kept as
-  // a separate struct so this tool builds without the main project. Keep the
-  // two in sync when TeamStats changes.
-  struct DerivedTeamStats
-  {
-    std::string name;
-    std::string city;
-    std::string state;
-    std::string region;
-
-    double attack = 50.0;
-    double defense = 50.0;
-    double midfield = 50.0;
-    double form = 0.0;
-    double stamina = 100.0;
-    double discipline = 50.0;
-    double morale = 50.0;
-    double aggression = 50.0;
-  };
 
   // Raw, season-total match statistics for one team -- the numbers you'd
   // read off a standings/stats page or aggregate yourself from a match
@@ -43,7 +21,7 @@ namespace team_stats_tool
 
     // Home location -- identity/metadata, passed straight through to the
     // derived stats untouched, not used in any derivation formula.
-    // See fbs::TeamStats::city/state/region for the field conventions.
+    // See TeamStats::city/state/region for the field conventions.
     std::string city;
     std::string state;
     std::string region;
@@ -83,11 +61,11 @@ namespace team_stats_tool
   //
   // form, stamina and morale aren't derivable from season aggregates
   // (form and morale are inherently dynamic match-to-match values;
-  // stamina reflects matchday fitness) and are left at DerivedTeamStats' neutral
+  // stamina reflects matchday fitness) and are left at TeamStats' neutral
   // defaults -- set them yourself afterward if you want non-neutral
   // values.
   //
-  // `league_strength_offset` shifts the resulting attack/defense/midfield
+  // `leagueStrengthOffset` shifts the resulting attack/defense/midfield
   // (re-clamped to [5,95]) by a flat number of points -- use it to place
   // two separately-derived divisions onto one shared absolute scale, e.g.
   // when combining a Campeonato Brasileiro Série A batch with a weaker
@@ -97,7 +75,7 @@ namespace team_stats_tool
   // offset for the weaker one, then concatenate the two returned vectors.
   // discipline and aggression are style, not competitive strength, so
   // they're unaffected by the offset.
-  std::vector<DerivedTeamStats> DeriveTeamStats(const std::vector<TeamRawStats>& teams,
-                                                double league_strength_offset = 0.0);
+  std::vector<TeamStats> DeriveTeamStats(const std::vector<TeamRawStats>& teams,
+                                         double leagueStrengthOffset);
 
-} // namespace team_stats_tool
+} // namespace fbs

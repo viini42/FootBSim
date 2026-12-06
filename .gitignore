@@ -1,6 +1,22 @@
-build/
+# Build trees
+/build/
+/install/
+/out/
+cmake-build-*/
+
+# Personal CMake presets
+CMakeUserPresets.json
+
+# IDE / tooling
 .cache/
 compile_commands.json
+*.swp
+
+# Claude Code local (per-user) settings
+.claude/settings.local.json
+CLAUDE.local.md
+
+# IDE folders
 .idea/
 .vs/
 .vscode/

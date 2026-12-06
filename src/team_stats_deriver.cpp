@@ -1,13 +1,10 @@
-#include "team_stats_deriver.hpp"
-
-#include <algorithm>
-#include <cmath>
+#include "fbs/team_stats_deriver.hpp"
 
 namespace
 {
 
   // ---- Derivation weights ---------------------------------------------
-  // See team_stats_deriver.hpp and ../docs/team_stats_derivation.md for the
+  // See fbs/team_stats_deriver.hpp and docs/team_stats_derivation.md for the
   // methodology writeup and the real-season validation these were tuned
   // against (44.7% -> 48.2% match-result prediction accuracy over all
   // 380 real 2025 Brasileirão fixtures).
@@ -56,7 +53,7 @@ namespace
   // standard deviation, clamped to [ZSCORE_MIN, ZSCORE_MAX]. `invert`
   // flips the direction, for metrics where a lower raw value is better
   // (e.g. goals conceded).
-  std::vector<double> ZScoreTo100(const std::vector<double>& values, bool invert = false)
+  std::vector<double> ZScoreTo100(const std::vector<double>& values, bool invert)
   {
     const double mean = Mean(values);
     const double stddev = PopulationStdDev(values, mean);
@@ -78,9 +75,8 @@ namespace
 
 } // namespace
 
-std::vector<team_stats_tool::DerivedTeamStats>
-team_stats_tool::DeriveTeamStats(const std::vector<TeamRawStats>& teams,
-                                 double league_strength_offset)
+std::vector<fbs::TeamStats> fbs::DeriveTeamStats(const std::vector<TeamRawStats>& teams,
+                                                 double leagueStrengthOffset)
 {
   const std::size_t n = teams.size();
 
@@ -119,14 +115,14 @@ team_stats_tool::DeriveTeamStats(const std::vector<TeamRawStats>& teams,
     results_raw[i] = points_pg;
   }
 
-  const std::vector<double> attack_process = ZScoreTo100(attack_process_raw);
+  const std::vector<double> attack_process = ZScoreTo100(attack_process_raw, /*invert=*/false);
   const std::vector<double> defense_process = ZScoreTo100(defense_process_raw, /*invert=*/true);
-  const std::vector<double> midfield_process = ZScoreTo100(midfield_process_raw);
+  const std::vector<double> midfield_process = ZScoreTo100(midfield_process_raw, /*invert=*/false);
   const std::vector<double> discipline = ZScoreTo100(discipline_raw, /*invert=*/true);
-  const std::vector<double> aggression = ZScoreTo100(aggression_raw);
-  const std::vector<double> results = ZScoreTo100(results_raw);
+  const std::vector<double> aggression = ZScoreTo100(aggression_raw, /*invert=*/false);
+  const std::vector<double> results = ZScoreTo100(results_raw, /*invert=*/false);
 
-  std::vector<DerivedTeamStats> out;
+  std::vector<TeamStats> out;
   out.reserve(n);
   for (std::size_t i = 0; i < n; ++i)
   {
@@ -137,17 +133,17 @@ team_stats_tool::DeriveTeamStats(const std::vector<TeamRawStats>& teams,
     const double midfield_blend =
       (1.0 - RESULTS_BLEND_WEIGHT) * midfield_process[i] + RESULTS_BLEND_WEIGHT * results[i];
 
-    DerivedTeamStats s;
+    TeamStats s;
     s.name = teams[i].name;
     s.city = teams[i].city;
     s.state = teams[i].state;
     s.region = teams[i].region;
-    s.attack = std::clamp(attack_blend + league_strength_offset, ZSCORE_MIN, ZSCORE_MAX);
-    s.defense = std::clamp(defense_blend + league_strength_offset, ZSCORE_MIN, ZSCORE_MAX);
-    s.midfield = std::clamp(midfield_blend + league_strength_offset, ZSCORE_MIN, ZSCORE_MAX);
+    s.attack = std::clamp(attack_blend + leagueStrengthOffset, ZSCORE_MIN, ZSCORE_MAX);
+    s.defense = std::clamp(defense_blend + leagueStrengthOffset, ZSCORE_MIN, ZSCORE_MAX);
+    s.midfield = std::clamp(midfield_blend + leagueStrengthOffset, ZSCORE_MIN, ZSCORE_MAX);
     s.discipline = discipline[i];
     s.aggression = aggression[i];
-    // form, stamina, morale left at DerivedTeamStats' neutral defaults.
+    // form, stamina, morale left at TeamStats' neutral defaults.
     out.push_back(s);
   }
   return out;

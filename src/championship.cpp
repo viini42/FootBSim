@@ -5,11 +5,6 @@
 #include "fbs/messages.hpp"
 #include "fbs/post_match.hpp"
 
-#include <algorithm>
-#include <iomanip>
-#include <iostream>
-#include <stdexcept>
-
 namespace
 {
 

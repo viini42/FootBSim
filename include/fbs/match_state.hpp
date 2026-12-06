@@ -2,9 +2,6 @@
 
 #include "fbs/events.hpp"
 
-#include <string>
-#include <vector>
-
 namespace fbs
 {
 
