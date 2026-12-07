@@ -42,6 +42,9 @@ namespace fbs
     int corners = 0;
     int yellow_cards = 0;
     int red_cards = 0;
+    // Season totals of expected goals created and conceded (Sofascore xG).
+    double expected_goals{ 0.0 };
+    double expected_goals_against{ 0.0 };
   };
 
   // Derives attack/defense/midfield/discipline/aggression for
@@ -75,6 +78,11 @@ namespace fbs
   // offset for the weaker one, then concatenate the two returned vectors.
   // discipline and aggression are style, not competitive strength, so
   // they're unaffected by the offset.
+  //
+  // A team with fewer matches than a full 38-game season is pulled toward
+  // the batch average (50) before the offset is applied, because over
+  // fewer games more of the spread between teams is luck. A full season is
+  // left unchanged; see docs/team_stats_derivation.md for the factor.
   std::vector<TeamStats> DeriveTeamStats(const std::vector<TeamRawStats>& teams,
                                          double leagueStrengthOffset);
 

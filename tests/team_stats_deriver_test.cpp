@@ -27,6 +27,28 @@ namespace
     return raw;
   }
 
+  // Strong and weak sides differing only in even-valued totals, so a half season keeps
+  // exactly the same per-game rates.
+  std::vector<fbs::TeamRawStats> MakeStrongAndWeak(int matches)
+  {
+    const int half{ 38 / matches };
+    fbs::TeamRawStats strong{ MakeRaw("Strong FC") };
+    strong.matches = matches;
+    strong.shots_on_target = 200 / half;
+    strong.goals_for = 70 / half;
+    strong.wins = 24 / half;
+    strong.draws = 8 / half;
+    strong.losses = 6 / half;
+    fbs::TeamRawStats weak{ MakeRaw("Weak FC") };
+    weak.matches = matches;
+    weak.shots_on_target = 100 / half;
+    weak.goals_for = 30 / half;
+    weak.wins = 6 / half;
+    weak.draws = 8 / half;
+    weak.losses = 24 / half;
+    return { strong, weak };
+  }
+
   TEST(TeamStatsDeriverTest, SingleTeamOnItsOwnComesBackExactlyAverage)
   {
     const std::vector<fbs::TeamRawStats> teams{ MakeRaw("Solo FC") };
@@ -161,6 +183,68 @@ namespace
       EXPECT_DOUBLE_EQ(stats.attack, 95.0);
       EXPECT_DOUBLE_EQ(stats.defense, 95.0);
       EXPECT_DOUBLE_EQ(stats.midfield, 95.0);
+    }
+  }
+
+  TEST(TeamStatsDeriverTest, HalfSeasonIsPulledTowardTheAverage)
+  {
+    const std::vector<fbs::TeamStats> full{ fbs::DeriveTeamStats(MakeStrongAndWeak(38), 0.0) };
+
+    const std::vector<fbs::TeamStats> half{ fbs::DeriveTeamStats(MakeStrongAndWeak(19), 0.0) };
+
+    // reliability(n) = n / (n + 20), relative to a full 38-match season.
+    const double expected_shrink{ (19.0 / 39.0) / (38.0 / 58.0) };
+    ASSERT_EQ(half.size(), full.size());
+    for (std::size_t i{ 0 }; i < full.size(); ++i)
+    {
+      EXPECT_NEAR(half.at(i).attack - 50.0, expected_shrink * (full.at(i).attack - 50.0), 1e-9);
+      EXPECT_NEAR(half.at(i).defense - 50.0, expected_shrink * (full.at(i).defense - 50.0), 1e-9);
+      EXPECT_NEAR(half.at(i).midfield - 50.0, expected_shrink * (full.at(i).midfield - 50.0), 1e-9);
+    }
+    EXPECT_GT(half.at(0).attack, half.at(1).attack);
+  }
+
+  TEST(TeamStatsDeriverTest, HalfSeasonShrinksBeforeTheLeagueOffsetIsApplied)
+  {
+    const std::vector<fbs::TeamStats> baseline{ fbs::DeriveTeamStats(MakeStrongAndWeak(19), 0.0) };
+
+    const std::vector<fbs::TeamStats> shifted{ fbs::DeriveTeamStats(MakeStrongAndWeak(19), -16.0) };
+
+    ASSERT_EQ(shifted.size(), baseline.size());
+    for (std::size_t i{ 0 }; i < baseline.size(); ++i)
+    {
+      EXPECT_DOUBLE_EQ(shifted.at(i).attack, baseline.at(i).attack - 16.0);
+    }
+  }
+
+  TEST(TeamStatsDeriverTest, SeasonLongerThanFullIsNotStretched)
+  {
+    std::vector<fbs::TeamRawStats> long_season{ MakeStrongAndWeak(38) };
+    for (fbs::TeamRawStats& raw : long_season)
+    {
+      raw.matches = 76;
+      raw.shots_on_target *= 2;
+      raw.goals_for *= 2;
+      raw.goals_against *= 2;
+      raw.shots_on_target_against *= 2;
+      raw.wins *= 2;
+      raw.draws *= 2;
+      raw.losses *= 2;
+      raw.fouls *= 2;
+      raw.corners *= 2;
+      raw.shots *= 2;
+      raw.yellow_cards *= 2;
+      raw.red_cards *= 2;
+    }
+    const std::vector<fbs::TeamStats> full{ fbs::DeriveTeamStats(MakeStrongAndWeak(38), 0.0) };
+
+    const std::vector<fbs::TeamStats> longer{ fbs::DeriveTeamStats(long_season, 0.0) };
+
+    ASSERT_EQ(longer.size(), full.size());
+    for (std::size_t i{ 0 }; i < full.size(); ++i)
+    {
+      EXPECT_NEAR(longer.at(i).attack, full.at(i).attack, 1e-9);
+      EXPECT_NEAR(longer.at(i).defense, full.at(i).defense, 1e-9);
     }
   }
 

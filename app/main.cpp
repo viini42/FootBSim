@@ -7,7 +7,35 @@ using fbs::TeamStats;
 namespace
 {
 
-  constexpr int EXPECTED_COLUMNS = 21;
+  // Columns the tool reads, by header name. Any other column (points, clean_sheets,
+  // big_chances, ...) is allowed and ignored.
+  constexpr std::array<std::string_view, 23> REQUIRED_COLUMNS{
+    "name",
+    "matches",
+    "wins",
+    "draws",
+    "losses",
+    "goals_for",
+    "goals_against",
+    "shots",
+    "shots_on_target",
+    "shots_against",
+    "shots_on_target_against",
+    "possession_pct",
+    "pass_accuracy_pct",
+    "fouls",
+    "corners",
+    "yellow_cards",
+    "red_cards",
+    "expected_goals",
+    "expected_goals_against",
+    "league_offset",
+    "city",
+    "state",
+    "region",
+  };
+
+  using ColumnIndex = std::map<std::string, std::size_t, std::less<>>;
 
   // One CSV row: a team's raw stats plus which division it belongs to,
   // expressed as that division's league strength offset. Rows sharing the
@@ -30,6 +58,57 @@ namespace
     return fields;
   }
 
+  ColumnIndex ParseHeader(const std::string& line)
+  {
+    const std::vector<std::string> names{ SplitCsvLine(line) };
+    ColumnIndex columns;
+    for (std::size_t i{ 0 }; i < names.size(); ++i)
+    {
+      columns.emplace(names.at(i), i);
+    }
+    for (const std::string_view required : REQUIRED_COLUMNS)
+    {
+      if (!columns.contains(required))
+      {
+        throw std::runtime_error("missing column '" + std::string{ required } + "' in header");
+      }
+    }
+    return columns;
+  }
+
+  TeamRow ParseTeamRow(const std::vector<std::string>& fields, const ColumnIndex& columns)
+  {
+    const auto field{ [&](std::string_view name) -> const std::string&
+                      { return fields.at(columns.find(name)->second); } };
+
+    TeamRow row;
+    TeamRawStats& t{ row.stats };
+    t.name = field("name");
+    t.matches = std::stoi(field("matches"));
+    t.wins = std::stoi(field("wins"));
+    t.draws = std::stoi(field("draws"));
+    t.losses = std::stoi(field("losses"));
+    t.goals_for = std::stoi(field("goals_for"));
+    t.goals_against = std::stoi(field("goals_against"));
+    t.shots = std::stoi(field("shots"));
+    t.shots_on_target = std::stoi(field("shots_on_target"));
+    t.shots_against = std::stoi(field("shots_against"));
+    t.shots_on_target_against = std::stoi(field("shots_on_target_against"));
+    t.possession_pct = std::stod(field("possession_pct"));
+    t.pass_accuracy_pct = std::stod(field("pass_accuracy_pct"));
+    t.fouls = std::stoi(field("fouls"));
+    t.corners = std::stoi(field("corners"));
+    t.yellow_cards = std::stoi(field("yellow_cards"));
+    t.red_cards = std::stoi(field("red_cards"));
+    t.expected_goals = std::stod(field("expected_goals"));
+    t.expected_goals_against = std::stod(field("expected_goals_against"));
+    t.city = field("city");
+    t.state = field("state");
+    t.region = field("region");
+    row.league_offset = std::stod(field("league_offset"));
+    return row;
+  }
+
   std::vector<TeamRow> LoadTeams(const std::string& path)
   {
     std::ifstream in(path);
@@ -39,9 +118,9 @@ namespace
     }
 
     std::vector<TeamRow> rows;
+    std::optional<ColumnIndex> columns;
     std::string line;
-    bool first_line = true;
-    int line_number = 0;
+    int line_number{ 0 };
     while (std::getline(in, line))
     {
       ++line_number;
@@ -49,44 +128,20 @@ namespace
       {
         continue;
       }
-      if (first_line)
+      if (!columns)
       {
-        first_line = false;
-        continue; // header row
+        columns = ParseHeader(line);
+        continue;
       }
 
-      const std::vector<std::string> f = SplitCsvLine(line);
-      if (static_cast<int>(f.size()) != EXPECTED_COLUMNS)
+      const std::vector<std::string> fields{ SplitCsvLine(line) };
+      if (fields.size() != columns->size())
       {
         throw std::runtime_error("line " + std::to_string(line_number) + ": expected " +
-                                 std::to_string(EXPECTED_COLUMNS) + " columns, got " +
-                                 std::to_string(f.size()));
+                                 std::to_string(columns->size()) + " columns, got " +
+                                 std::to_string(fields.size()));
       }
-
-      TeamRow row;
-      TeamRawStats& t = row.stats;
-      t.name = f.at(0);
-      t.matches = std::stoi(f.at(1));
-      t.wins = std::stoi(f.at(2));
-      t.draws = std::stoi(f.at(3));
-      t.losses = std::stoi(f.at(4));
-      t.goals_for = std::stoi(f.at(5));
-      t.goals_against = std::stoi(f.at(6));
-      t.shots = std::stoi(f.at(7));
-      t.shots_on_target = std::stoi(f.at(8));
-      t.shots_against = std::stoi(f.at(9));
-      t.shots_on_target_against = std::stoi(f.at(10));
-      t.possession_pct = std::stod(f.at(11));
-      t.pass_accuracy_pct = std::stod(f.at(12));
-      t.fouls = std::stoi(f.at(13));
-      t.corners = std::stoi(f.at(14));
-      t.yellow_cards = std::stoi(f.at(15));
-      t.red_cards = std::stoi(f.at(16));
-      row.league_offset = std::stod(f.at(17));
-      t.city = f.at(18);
-      t.state = f.at(19);
-      t.region = f.at(20);
-      rows.push_back(std::move(row));
+      rows.push_back(ParseTeamRow(fields, *columns));
     }
 
     return rows;
@@ -324,9 +379,13 @@ namespace
               << "  name,matches,wins,draws,losses,goals_for,goals_against,shots,\n"
               << "  shots_on_target,shots_against,shots_on_target_against,\n"
               << "  possession_pct,pass_accuracy_pct,fouls,corners,yellow_cards,\n"
-              << "  red_cards,league_offset,city,state,region\n\n"
-              << "All counting stats are SEASON TOTALS, except possession_pct and\n"
-              << "pass_accuracy_pct, which are the team's season AVERAGE percentage.\n"
+              << "  red_cards,expected_goals,expected_goals_against,league_offset,\n"
+              << "  city,state,region\n"
+              << "Columns are matched by header name, in any order. Other columns\n"
+              << "are ignored.\n\n"
+              << "All counting stats (expected goals included) are SEASON TOTALS,\n"
+              << "except possession_pct and pass_accuracy_pct, which are the team's\n"
+              << "season AVERAGE percentage.\n"
               << "shots_against/shots_on_target_against are totals faced (i.e. what\n"
               << "opponents managed against this team), not this team's own shots.\n"
               << "city/state/region are identity/metadata (state as its 2-letter\n"
@@ -345,11 +404,14 @@ namespace
               << "strength, so they're unaffected by the offset. A division with\n"
               << "only one row (or an unpaired league_offset) comes back exactly\n"
               << "50 on everything, since it can only be compared to itself.\n\n"
+              << "Teams with fewer than 38 matches (e.g. a 19-round first phase) are\n"
+              << "pulled toward 50 before the offset is applied, since over fewer\n"
+              << "games more of the spread between teams is luck.\n\n"
               << "attack/defense/midfield/discipline/aggression are derived; form,\n"
               << "stamina and morale can't be (they're dynamic, not season constants),\n"
               << "so they come back at the engine's TeamStats defaults (0 / 100 / 50). Edit\n"
               << "those by hand afterward if you want non-neutral values.\n\n"
-              << "See data/example_teams.csv for a filled-in example.\n";
+              << "See data/teams_a_2026.csv for a filled-in example.\n";
   }
 
   int Run(const std::vector<std::string>& args)

@@ -28,6 +28,13 @@ namespace
   constexpr double ZSCORE_SCALE = 8.0; // points on the 0-100 scale per standard deviation
   constexpr double ZSCORE_MIN = 5.0;
   constexpr double ZSCORE_MAX = 95.0;
+  constexpr double AVERAGE_SCORE{ 50.0 };
+
+  // Over n matches, the share of the spread between teams that reflects real
+  // quality rather than luck is n / (n + HALF_RELIABILITY_MATCHES). 20 was
+  // estimated from points per game in the full 2026 Série A and Série B seasons.
+  constexpr double HALF_RELIABILITY_MATCHES{ 20.0 };
+  constexpr double FULL_SEASON_MATCHES{ 38.0 };
 
   double Mean(const std::vector<double>& values)
   {
@@ -71,6 +78,25 @@ namespace
       result.push_back(std::clamp(score, ZSCORE_MIN, ZSCORE_MAX));
     }
     return result;
+  }
+
+  double Reliability(double matches)
+  {
+    return matches / (matches + HALF_RELIABILITY_MATCHES);
+  }
+
+  // Factor in (0, 1] that pulls a team's scores toward the batch average when
+  // it played fewer matches than a full season. A full season gets exactly 1,
+  // so the weights validated on full seasons still apply unchanged.
+  double SampleSizeShrink(int matches)
+  {
+    const double games{ static_cast<double>(std::max(matches, 1)) };
+    return std::min(1.0, Reliability(games) / Reliability(FULL_SEASON_MATCHES));
+  }
+
+  double ShrinkTowardAverage(double score, double shrink)
+  {
+    return AVERAGE_SCORE + (shrink * (score - AVERAGE_SCORE));
   }
 
 } // namespace
@@ -133,17 +159,24 @@ std::vector<fbs::TeamStats> fbs::DeriveTeamStats(const std::vector<TeamRawStats>
                                  (RESULTS_BLEND_WEIGHT * results.at(i));
     const double midfield_blend = ((1.0 - RESULTS_BLEND_WEIGHT) * midfield_process.at(i)) +
                                   (RESULTS_BLEND_WEIGHT * results.at(i));
+    const double shrink{ SampleSizeShrink(teams.at(i).matches) };
 
     TeamStats s;
     s.name = teams.at(i).name;
     s.city = teams.at(i).city;
     s.state = teams.at(i).state;
     s.region = teams.at(i).region;
-    s.attack = std::clamp(attack_blend + leagueStrengthOffset, ZSCORE_MIN, ZSCORE_MAX);
-    s.defense = std::clamp(defense_blend + leagueStrengthOffset, ZSCORE_MIN, ZSCORE_MAX);
-    s.midfield = std::clamp(midfield_blend + leagueStrengthOffset, ZSCORE_MIN, ZSCORE_MAX);
-    s.discipline = discipline.at(i);
-    s.aggression = aggression.at(i);
+    s.attack = std::clamp(ShrinkTowardAverage(attack_blend, shrink) + leagueStrengthOffset,
+                          ZSCORE_MIN,
+                          ZSCORE_MAX);
+    s.defense = std::clamp(ShrinkTowardAverage(defense_blend, shrink) + leagueStrengthOffset,
+                           ZSCORE_MIN,
+                           ZSCORE_MAX);
+    s.midfield = std::clamp(ShrinkTowardAverage(midfield_blend, shrink) + leagueStrengthOffset,
+                            ZSCORE_MIN,
+                            ZSCORE_MAX);
+    s.discipline = ShrinkTowardAverage(discipline.at(i), shrink);
+    s.aggression = ShrinkTowardAverage(aggression.at(i), shrink);
     // form, stamina, morale left at TeamStats' neutral defaults.
     out.push_back(s);
   }
