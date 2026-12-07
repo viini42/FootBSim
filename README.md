@@ -59,6 +59,72 @@ ctest --preset gcc-debug -R ChampionshipTest         # tests matching a regex
 
 Output goes to `build/<preset>/`. Put personal presets in `CMakeUserPresets.json`, which git ignores.
 
+## Targets
+
+| Target | Kind | Output (under `build/<preset>/`) | Built when |
+|---|---|---|---|
+| `footbsim_core` (alias `footbsim::core`) | static library | `src/libfootbsim_core.a` (`footbsim_core.lib` on MSVC) | always |
+| `footbsim_app` | executable | `app/footbsim_team_stats_tool` | `FOOTBSIM_BUILD_APP` (default: top-level build) |
+| `footbsim_tests` | executable | `tests/footbsim_tests` | `FOOTBSIM_BUILD_TESTS` (default: top-level build) |
+
+A preset builds all of them. To build just one, pass `--target`:
+
+```bash
+cmake --build --preset clang-debug --target footbsim_core
+```
+
+### `footbsim_core`: the simulator library
+
+Everything lives here: the match engine, match context, post-match updates, championships and
+the team stats derivation. Its public headers are in `include/fbs/` and are exposed through the
+target's `FILE_SET HEADERS`, so linking the target is enough to get the include path:
+
+```cmake
+target_link_libraries(my_target PRIVATE footbsim::core)
+```
+
+```cpp
+#include "fbs/championship.hpp"
+```
+
+Another CMake project can pull FootbSim in with `add_subdirectory` or `FetchContent`. In that
+case FootbSim is not the top-level project, so `footbsim_app` and `footbsim_tests` are skipped
+and only `footbsim::core` is built. There are no install rules, so `find_package` is not
+supported.
+
+### `footbsim_app`: the team stats tool
+
+Derives team stats (attack, defense, midfield, discipline, aggression) from real season totals.
+The method is described in `docs/team_stats_derivation.md`.
+
+```bash
+footbsim_team_stats_tool <input.csv> [cpp|csv]
+```
+
+- `<input.csv>`: one header row, then one row per team with season totals. See
+  `data/teams_a_2026.csv` for the columns, which are matched by header name. Rows that share
+  a `league_offset` form one division and are ranked only against each other.
+- `cpp` (default) prints `TeamStats` factory functions ready to paste into a roster header.
+  `csv` prints `name,attack,defense,midfield,discipline,aggression,form,stamina,morale,city,state,region` rows.
+- The roster goes to stdout and a summary table goes to stderr, so redirecting stdout gives a
+  clean file:
+
+```bash
+./build/clang-debug/app/footbsim_team_stats_tool data/teams_a_2026.csv csv > roster.csv
+```
+
+Run it without arguments to print the full description of the input columns.
+
+### `footbsim_tests`: the unit tests
+
+GoogleTest + GoogleMock tests for `footbsim_core`. Each test case is registered with CTest, so
+the usual way to run them is through the preset (`ctest --preset clang-debug`, `-R <regex>` to
+filter). The binary can also be run directly, which is handy in a debugger:
+
+```bash
+./build/clang-debug/tests/footbsim_tests --gtest_filter='ChampionshipTest.*'
+```
+
 ## Project layout
 
 ```
