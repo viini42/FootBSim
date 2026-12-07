@@ -1,6 +1,6 @@
 ---
 name: new-class
-description: Create a new C++ class (header in include/<prefix>, source in src, GoogleTest file in tests) and register it in CMake, following the project's namespace, naming and coding rules. Use when the user asks to add, create or scaffold a class, struct, type or module.
+description: Create a new C++ class (header in <target>/include/<prefix>, source in <target>/src, GoogleTest file in tests/<target>) and register it in CMake, following the project's namespace, naming and coding rules. Use when the user asks to add, create or scaffold a class, struct, type or module.
 argument-hint: "<[sub::]ClassName> [short description of its responsibility]"
 ---
 
@@ -12,16 +12,22 @@ responsibility is unclear, ask **one** question before writing files.
 
 ## Steps
 
-1. **Derive the names.** The prefix is the root namespace from CLAUDE.md (currently `fbs`).
+1. **Pick the owning target** (`@root@`). Library code goes in `lib/footbsim/` (tests in
+   `tests/footbsim/`). Code of an app goes in `apps/<app>/` (tests in `tests/<app>/`) and
+   lives in the app's sub-namespace (`fbs::tc` for `apps/team_creator/`). If it isn't clear
+   which one the class belongs to, ask.
+
+2. **Derive the names.** The prefix is the root namespace from CLAUDE.md (currently `fbs`).
    - Class: `PascalCase` (e.g. `RingBuffer`). Reject or fix names that break the convention.
    - File stem: `snake_case` of the class (`RingBuffer` → `ring_buffer`).
    - Namespace: `fbs`, or `fbs::<sub>` when a sub-namespace was given (`lower_case`).
    - Folder (`@include_path@`): the namespace with `::` → `/`, e.g. `fbs` or `fbs/ui`.
-     For a sub-namespace, the source goes in `src/<sub>/` and the test in `tests/<sub>/`.
-   - Check that `include/@include_path@/<stem>.hpp` doesn't already exist.
+     For a library sub-namespace, the source goes in `@root@/src/<sub>/` and the test in
+     `tests/<target>/<sub>/`. App code keeps the app's flat `src/` and `tests/<app>/` folders.
+   - Check that `@root@/include/@include_path@/<stem>.hpp` doesn't already exist.
    - If the sub-namespace is new, tell the user you are creating it.
 
-2. **Create the files** from the templates in this skill's `templates/` folder
+3. **Create the files** from the templates in this skill's `templates/` folder
    (`class.hpp.in`, `class.cpp.in`, `class_test.cpp.in`; the `.in` suffix keeps formatters and
    compilers away from them). Write the results without `.in`. Replace `@ClassName@`, `@file_stem@`,
    `@namespace@` (e.g. `fbs::ui`) and `@include_path@` (e.g. `fbs/ui`).
@@ -30,7 +36,7 @@ responsibility is unclear, ask **one** question before writing files.
    - Interfaces: a pure-virtual base with a `virtual ~X() = default;`, copy/move deleted or
      protected, and a gmock `Mock<ClassName>` in `tests/mocks/` if other code depends on it.
 
-3. **Design checklist** (apply while you fill in the body; full rules in CLAUDE.md)
+4. **Design checklist** (apply while you fill in the body; full rules in CLAUDE.md)
    - `class` only if it has invariants or private state. Plain data is a `struct` (all public).
    - Rule of zero by default. If you need a destructor, handle all five special members.
    - Single-argument constructors are `explicit`. A constructor that can't establish its
@@ -51,18 +57,19 @@ responsibility is unclear, ask **one** question before writing files.
      never reopen the namespace. Helpers go in an anonymous namespace.
    - Write it in the `.clang-format` style. The file is formatted at commit time, not now.
    - **No STL `#include`s in the new files.** Add every STL header the class needs, sorted,
-     to `src/pch.hpp` (or the owning library's `pch.hpp`). Add the ones its header needs to
-     the `pch.hpp` of every target that includes it (`tests/pch.hpp`, `app/pch.hpp`, ...).
+     to `@root@/src/pch.hpp`. Add the ones its header needs to the `pch.hpp` of every target
+     that includes it (`tests/<target>/pch.hpp`, the apps' `src/pch.hpp` and `pch.hpp`, ...).
 
-4. **Register in CMake**
-   - `src/CMakeLists.txt`: add the .cpp to `PRIVATE` and the header to `FILE_SET HEADERS FILES`.
-   - `tests/CMakeLists.txt`: add the test file to `add_executable(footbsim_tests ...)`.
+5. **Register in CMake**
+   - `@root@/CMakeLists.txt`: add the .cpp to `PRIVATE` and the header to `FILE_SET HEADERS
+     FILES` of the library target (`footbsim_lib` or `footbsim_<app>_lib`).
+   - `tests/<target>/CMakeLists.txt`: add the test file to its `add_executable(...)`.
    - Keep both lists sorted alphabetically.
 
-5. **Write real tests** with the `new-test` skill rules: at least one happy path, every
+6. **Write real tests** with the `new-test` skill rules: at least one happy path, every
    error path, and the edge cases. Don't leave placeholder tests behind.
 
-6. **Verify** with the `verify` skill. Fix all findings.
+7. **Verify** with the `verify` skill. Fix all findings.
 
-7. **Report** the files you created or changed and the verification results. Don't commit
+8. **Report** the files you created or changed and the verification results. Don't commit
    unless the user asks.

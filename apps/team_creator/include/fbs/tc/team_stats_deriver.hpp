@@ -2,7 +2,7 @@
 
 #include "fbs/team_stats.hpp"
 
-namespace fbs
+namespace fbs::tc
 {
 
   // Raw, season-total match statistics for one team -- the numbers you'd
@@ -86,4 +86,18 @@ namespace fbs
   std::vector<TeamStats> DeriveTeamStats(const std::vector<TeamRawStats>& teams,
                                          double leagueStrengthOffset);
 
-} // namespace fbs
+  // A team's raw stats plus the division it belongs to, expressed as that
+  // division's league strength offset.
+  struct TeamRow
+  {
+    TeamRawStats stats;
+    double league_offset{ 0.0 };
+  };
+
+  // Derives every row, z-scoring each division (rows sharing a league_offset)
+  // only against its own division-mates: mixing divisions into one
+  // DeriveTeamStats() call would defeat its within-batch z-score. Returns the
+  // results in the same order as `rows`.
+  [[nodiscard]] std::vector<TeamStats> DeriveByDivision(const std::vector<TeamRow>& rows);
+
+} // namespace fbs::tc

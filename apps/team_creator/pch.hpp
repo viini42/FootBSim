@@ -1,22 +1,21 @@
-// Precompiled header of footbsim_app: the ONLY place this target includes STL headers.
+// Precompiled header of footbsim_team_creator: the ONLY place this target includes STL headers.
 // It also lists the STL headers needed by the fbs headers this target uses.
 #pragma once
 
-#include <algorithm>
-#include <array>
-#include <cctype>
+#include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <exception>
-#include <fstream>
+#include <expected>
+#include <filesystem>
+#include <format>
 #include <functional>
-#include <iomanip>
-#include <iostream>
+#include <istream>
 #include <map>
-#include <optional>
+#include <print>
 #include <span>
-#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <string_view>

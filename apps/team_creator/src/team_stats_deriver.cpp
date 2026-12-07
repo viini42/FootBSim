@@ -1,10 +1,10 @@
-#include "fbs/team_stats_deriver.hpp"
+#include "fbs/tc/team_stats_deriver.hpp"
 
 namespace
 {
 
   // ---- Derivation weights ---------------------------------------------
-  // See fbs/team_stats_deriver.hpp and docs/team_stats_derivation.md for the
+  // See fbs/tc/team_stats_deriver.hpp and docs/team_stats_derivation.md for the
   // methodology writeup and the real-season validation these were tuned
   // against (44.7% -> 48.2% match-result prediction accuracy over all
   // 380 real 2025 Brasileirão fixtures).
@@ -101,8 +101,8 @@ namespace
 
 } // namespace
 
-std::vector<fbs::TeamStats> fbs::DeriveTeamStats(const std::vector<TeamRawStats>& teams,
-                                                 double leagueStrengthOffset)
+std::vector<fbs::TeamStats> fbs::tc::DeriveTeamStats(const std::vector<TeamRawStats>& teams,
+                                                     double leagueStrengthOffset)
 {
   const std::size_t n = teams.size();
 
@@ -181,4 +181,31 @@ std::vector<fbs::TeamStats> fbs::DeriveTeamStats(const std::vector<TeamRawStats>
     out.push_back(s);
   }
   return out;
+}
+
+std::vector<fbs::TeamStats> fbs::tc::DeriveByDivision(const std::vector<TeamRow>& rows)
+{
+  std::map<double, std::vector<std::size_t>> divisions;
+  for (std::size_t i{ 0 }; i < rows.size(); ++i)
+  {
+    divisions[rows.at(i).league_offset].push_back(i);
+  }
+
+  std::vector<TeamStats> derived(rows.size());
+  for (const auto& [offset, indices] : divisions)
+  {
+    std::vector<TeamRawStats> division_stats;
+    division_stats.reserve(indices.size());
+    for (const std::size_t i : indices)
+    {
+      division_stats.push_back(rows.at(i).stats);
+    }
+
+    const std::vector<TeamStats> division_derived{ DeriveTeamStats(division_stats, offset) };
+    for (std::size_t j{ 0 }; j < indices.size(); ++j)
+    {
+      derived.at(indices.at(j)) = division_derived.at(j);
+    }
+  }
+  return derived;
 }

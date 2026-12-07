@@ -33,7 +33,7 @@ clang-tidy should come from the same LLVM release.
 ```bash
 cmake --list-presets                        # show the available presets
 cmake --workflow --preset clang-debug       # configure + build + run the tests
-./build/clang-debug/app/footbsim_team_stats_tool data/example_teams.csv   # derive team stats
+./build/clang-debug/apps/team_creator/team_creator data/teams_a_2026.csv teams/   # write team YAML files
 ```
 
 ## Presets
@@ -63,80 +63,114 @@ Output goes to `build/<preset>/`. Put personal presets in `CMakeUserPresets.json
 
 | Target | Kind | Output (under `build/<preset>/`) | Built when |
 |---|---|---|---|
-| `footbsim_core` (alias `footbsim::core`) | static library | `src/libfootbsim_core.a` (`footbsim_core.lib` on MSVC) | always |
-| `footbsim_app` | executable | `app/footbsim_team_stats_tool` | `FOOTBSIM_BUILD_APP` (default: top-level build) |
-| `footbsim_tests` | executable | `tests/footbsim_tests` | `FOOTBSIM_BUILD_TESTS` (default: top-level build) |
+| `footbsim_lib` (alias `footbsim::lib`) | static library | `lib/footbsim/libfootbsim_lib.a` (`footbsim_lib.lib` on MSVC) | always |
+| `footbsim_team_creator_lib` (alias `footbsim::team_creator_lib`) | static library | `apps/team_creator/libfootbsim_team_creator_lib.a` | `FOOTBSIM_BUILD_APP` (default: top-level build) |
+| `footbsim_team_creator` | executable | `apps/team_creator/team_creator` | `FOOTBSIM_BUILD_APP` (default: top-level build) |
+| `footbsim_lib_tests` | executable | `tests/footbsim/footbsim_lib_tests` | `FOOTBSIM_BUILD_TESTS` (default: top-level build) |
+| `footbsim_team_creator_tests` | executable | `tests/team_creator/footbsim_team_creator_tests` | `FOOTBSIM_BUILD_TESTS` and `FOOTBSIM_BUILD_APP` |
 
 A preset builds all of them. To build just one, pass `--target`:
 
 ```bash
-cmake --build --preset clang-debug --target footbsim_core
+cmake --build --preset clang-debug --target footbsim_lib
 ```
 
-### `footbsim_core`: the simulator library
+### `footbsim_lib`: the match simulation library
 
-Everything lives here: the match engine, match context, post-match updates, championships and
-the team stats derivation. Its public headers are in `include/fbs/` and are exposed through the
-target's `FILE_SET HEADERS`, so linking the target is enough to get the include path:
+The match engine, match context, post-match updates, championships, and loading and saving
+team stats as YAML. Its public headers are in `lib/footbsim/include/fbs/` and are exposed
+through the target's `FILE_SET HEADERS`, so linking the target is enough to get the include path:
 
 ```cmake
-target_link_libraries(my_target PRIVATE footbsim::core)
+target_link_libraries(my_target PRIVATE footbsim::lib)
 ```
 
 ```cpp
 #include "fbs/championship.hpp"
+#include "fbs/team_stats_yaml.hpp"
+
+const std::expected<std::vector<fbs::TeamStats>, fbs::TeamYamlError> teams{
+  fbs::LoadTeamStatsDirectory("teams/")
+};
 ```
 
+Each team is one YAML file holding every `TeamStats` field. All fields are required, and other
+keys are ignored:
+
+```yaml
+name: São Paulo
+city: São Paulo
+state: SP
+region: Southeast
+attack: 44.96
+defense: 56.25
+midfield: 52.96
+discipline: 42.44
+aggression: 49.31
+form: 0
+stamina: 100
+morale: 50
+```
+
+`LoadTeamStats(path)` reads one file and `LoadTeamStatsDirectory(dir)` reads every `*.yaml`
+in a folder, ordered by file name. Both return a `TeamYamlError` instead of throwing.
+`SaveTeamStats(stats, path)` writes the same format.
+
 Another CMake project can pull FootbSim in with `add_subdirectory` or `FetchContent`. In that
-case FootbSim is not the top-level project, so `footbsim_app` and `footbsim_tests` are skipped
-and only `footbsim::core` is built. There are no install rules, so `find_package` is not
-supported.
+case FootbSim is not the top-level project, so the apps and tests are skipped and only
+`footbsim::lib` is built. There are no install rules, so `find_package` is not supported.
 
-### `footbsim_app`: the team stats tool
+### `team_creator`: season totals to team files
 
-Derives team stats (attack, defense, midfield, discipline, aggression) from real season totals.
-The method is described in `docs/team_stats_derivation.md`.
+Derives team stats (attack, defense, midfield, discipline, aggression) from real season totals
+and writes one YAML file per team. The method is described in `docs/team_stats_derivation.md`.
+Its code lives in `apps/team_creator/` (namespace `fbs::tc`).
 
 ```bash
-footbsim_team_stats_tool <input.csv> [cpp|csv]
+team_creator <input.csv> <output_dir>
 ```
 
 - `<input.csv>`: one header row, then one row per team with season totals. See
   `data/teams_a_2026.csv` for the columns, which are matched by header name. Rows that share
   a `league_offset` form one division and are ranked only against each other.
-- `cpp` (default) prints `TeamStats` factory functions ready to paste into a roster header.
-  `csv` prints `name,attack,defense,midfield,discipline,aggression,form,stamina,morale,city,state,region` rows.
-- The roster goes to stdout and a summary table goes to stderr, so redirecting stdout gives a
-  clean file:
+- `<output_dir>` is created if it's missing. Each team goes to `<snake_case_name>.yaml`
+  (`São Paulo` -> `sao_paulo.yaml`), and existing files are overwritten. Stats are rounded to
+  two decimal places.
+- A summary table goes to stderr.
 
 ```bash
-./build/clang-debug/app/footbsim_team_stats_tool data/teams_a_2026.csv csv > roster.csv
+./build/clang-debug/apps/team_creator/team_creator data/teams_a_2026.csv teams/serie_a/
 ```
 
 Run it without arguments to print the full description of the input columns.
 
-### `footbsim_tests`: the unit tests
+### The unit tests
 
-GoogleTest + GoogleMock tests for `footbsim_core`. Each test case is registered with CTest, so
-the usual way to run them is through the preset (`ctest --preset clang-debug`, `-R <regex>` to
-filter). The binary can also be run directly, which is handy in a debugger:
+There is one GoogleTest + GoogleMock executable per tested target: `footbsim_lib_tests`
+(`tests/footbsim/`) and `footbsim_team_creator_tests` (`tests/team_creator/`). Each test case
+is registered with CTest, so the usual way to run them is through the preset
+(`ctest --preset clang-debug`, `-R <regex>` to filter). A binary can also be run directly,
+which is handy in a debugger:
 
 ```bash
-./build/clang-debug/tests/footbsim_tests --gtest_filter='ChampionshipTest.*'
+./build/clang-debug/tests/footbsim/footbsim_lib_tests --gtest_filter='ChampionshipTest.*'
 ```
 
 ## Project layout
 
 ```
-include/fbs/           public headers of the library (namespace fbs)
-include/fbs/core/      core utilities: assert.hpp (FBS_ASSERT)
-include/fbs/<sub>/     headers of sub-namespace fbs::<sub>
-src/                   library sources (target footbsim_core), mirroring include/, + pch.hpp
-app/                   team stats tool (target footbsim_app, binary footbsim_team_stats_tool), + pch.hpp
-tests/                 GoogleTest sources (target footbsim_tests), mirroring src/, + pch.hpp
+lib/footbsim/          match simulation library (target footbsim_lib)
+  include/fbs/         public headers (namespace fbs); core/ has assert.hpp (FBS_ASSERT)
+  src/                 sources, mirroring include/, + pch.hpp
+apps/                  one folder per executable, listed in apps/CMakeLists.txt
+  team_creator/        CSV -> YAML team files: include/fbs/tc/ + src/ (footbsim_team_creator_lib),
+                       main.cpp + pch.hpp (footbsim_team_creator)
+tests/                 GoogleTest sources, one folder per tested target, each with its pch.hpp
+  footbsim/            footbsim_lib_tests
+  team_creator/        footbsim_team_creator_tests
 cmake/                 ProjectOptions.cmake (defines, warnings, sanitizers, clang-tidy),
                        Dependencies.cmake (FetchContent)
-data/                  season-total CSV inputs for the team stats tool
+data/                  season-total CSV inputs for team_creator
 docs/                  design notes
 .clang-format          formatting rules
 .clang-tidy            static analysis + naming convention (tests/.clang-tidy relaxes a few checks)
@@ -175,20 +209,22 @@ The full list is in `CLAUDE.md`. These are the ones you'll notice first:
 
 For `fbs::ui::Window`:
 
-1. `include/fbs/ui/window.hpp`: declarations only, in `namespace fbs::ui { ... }`.
-2. `src/ui/window.cpp`: definitions with qualified names (`void fbs::ui::Window::Show()`),
-   without reopening the namespace.
-3. `tests/ui/window_test.cpp`: tests in an anonymous namespace.
-4. Register the files: add the `.cpp` and the header to `src/CMakeLists.txt`
-   (`target_sources` + `FILE_SET HEADERS`), and the test to `tests/CMakeLists.txt`.
-5. Add any STL headers the code uses to `src/pch.hpp`, and the header's ones to
-   `tests/pch.hpp` (and `app/pch.hpp` if the app includes it).
+1. `lib/footbsim/include/fbs/ui/window.hpp`: declarations only, in `namespace fbs::ui { ... }`.
+2. `lib/footbsim/src/ui/window.cpp`: definitions with qualified names
+   (`void fbs::ui::Window::Show()`), without reopening the namespace.
+3. `tests/footbsim/ui/window_test.cpp`: tests in an anonymous namespace.
+4. Register the files: add the `.cpp` and the header to `lib/footbsim/CMakeLists.txt`
+   (`target_sources` + `FILE_SET HEADERS`), and the test to `tests/footbsim/CMakeLists.txt`.
+5. Add any STL headers the code uses to `lib/footbsim/src/pch.hpp`, and the header's ones to
+   the `pch.hpp` of every target that includes it (`tests/footbsim/pch.hpp`, the apps, ...).
+
+App code works the same way under `apps/<app>/` (namespace `fbs::<ns>`) and `tests/<app>/`.
 
 `.claude/skills/new-class/templates/` has starter files for the header, source and test.
 
 ### Writing tests
 
-GoogleTest and GoogleMock are available in `footbsim_tests`. Name suites `<Unit>Test` and
+GoogleTest and GoogleMock are available in every test executable. Name suites `<Unit>Test` and
 tests as sentences (`WinRaisesFormAndMorale`). Cover the happy path, every error path and the
 edge cases. `FBS_ASSERT` violations are tested with death tests in a `<Unit>DeathTest` suite
 guarded by `#ifdef FBS_DEBUG`.
@@ -252,3 +288,4 @@ asking, and asks before every `git push`.
 | Library | Version | Licence | Used by |
 |---|---|---|---|
 | GoogleTest / GoogleMock | 1.17.0 | BSD-3-Clause | tests |
+| yaml-cpp | 0.9.0 | MIT | `footbsim_lib` (team YAML files) |

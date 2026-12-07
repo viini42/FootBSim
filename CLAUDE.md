@@ -28,6 +28,7 @@ with a habit or a default, the rule wins. `.clang-format` handles formatting and
 - **Build:** CMake ≥ 3.25 + Ninja, driven **only** through `CMakePresets.json`.
 - **Compilers:** GCC and Clang on Linux, MSVC on Windows.
 - **Tests:** GoogleTest + GoogleMock, fetched by CMake `FetchContent` (`cmake/Dependencies.cmake`).
+- **Libraries:** yaml-cpp (team files), fetched the same way.
 - **Project name:** `FootbSim`. It's used for the CMake project, the targets (`footbsim_*`)
   and the options (`FOOTBSIM_*`).
 - **Prefix:** `fbs`, an abbreviation of the project name (≤ 4 chars). It's used as the root
@@ -35,17 +36,30 @@ with a habit or a default, the rule wins. `.clang-format` handles formatting and
   define (`FBS_ASSERT`, `FBS_DEBUG`, `FBS_PLATFORM_LINUX`). `/rename-project` sets both.
 
 ```
-include/fbs/        public headers (*.hpp)       -> part of the footbsim::core API
-include/fbs/<sub>/  headers of sub-namespace fbs::<sub> (e.g. fbs::ui)
-include/fbs/core/   core utilities, e.g. assert.hpp (FBS_ASSERT)
-src/                library implementation (*.cpp), same sub-folders as include/ + src/pch.hpp
-app/                team stats tool executable (footbsim_team_stats_tool) + app/pch.hpp
-tests/              GoogleTest sources (<name>_test.cpp) + tests/pch.hpp
-cmake/              ProjectOptions (warnings/sanitizers/tidy), Dependencies
-data/               season-total CSV inputs for the team stats tool
-docs/               design notes (e.g. team_stats_derivation.md)
-.claude/skills/     new-class, new-test, verify, commit, add-dependency, rename-project
+lib/footbsim/                  match simulation library (footbsim_lib, alias footbsim::lib)
+  include/fbs/                 public headers (*.hpp), namespace fbs
+  include/fbs/<sub>/           headers of sub-namespace fbs::<sub> (e.g. fbs::ui)
+  include/fbs/core/            core utilities, e.g. assert.hpp (FBS_ASSERT)
+  src/                         implementation (*.cpp), same sub-folders as include/ + src/pch.hpp
+apps/                          one folder per executable, listed in apps/CMakeLists.txt
+apps/team_creator/             CSV season totals -> one YAML team file per team
+  include/fbs/tc/              headers of the testable app library (footbsim_team_creator_lib)
+  src/                         its implementation + src/pch.hpp
+  main.cpp, pch.hpp            the executable (footbsim_team_creator, binary team_creator)
+tests/                         GoogleTest sources, one folder (and executable) per tested target
+  footbsim/                    footbsim_lib_tests + pch.hpp
+  team_creator/                footbsim_team_creator_tests + pch.hpp
+cmake/                         ProjectOptions (warnings/sanitizers/tidy), Dependencies
+data/                          season-total CSV inputs for team_creator
+docs/                          design notes (e.g. team_stats_derivation.md)
+.claude/skills/                new-class, new-test, verify, commit, add-dependency, rename-project
 ```
+
+- **Each app has its own sub-namespace**, kept short: `apps/<app>/include/fbs/<ns>/` holds
+  `fbs::<ns>` (team_creator uses `fbs::tc`). An app puts everything but `main.cpp` in a static
+  `footbsim_<app>_lib` so it can be tested, and links `footbsim::lib` for the shared types.
+- Team stats travel between targets as YAML files (one per team) written and read by
+  `fbs::SaveTeamStats` / `fbs::LoadTeamStats` (`fbs/team_stats_yaml.hpp`).
 
 ## Commands
 
@@ -69,7 +83,9 @@ Put personal presets in `CMakeUserPresets.json`, which git ignores. Build output
 
 - The root namespace is the prefix: `fbs`. Every first-party symbol lives inside it.
 - Sub-namespaces group modules (`fbs::ui`, `fbs::io`). The folders mirror them:
-  `fbs::ui::Window` → `include/fbs/ui/window.hpp` + `src/ui/window.cpp` + `tests/ui/window_test.cpp`.
+  `fbs::ui::Window` → `lib/footbsim/include/fbs/ui/window.hpp` + `lib/footbsim/src/ui/window.cpp` +
+  `tests/footbsim/ui/window_test.cpp`. App code follows the same pattern under `apps/<app>/` and
+  `tests/<app>/`.
 - Use `fbs::detail` for internals that have to sit in headers.
 - In headers, write nested namespaces as `namespace fbs::ui { ... } // namespace fbs::ui`.
 - In `.cpp` files, never reopen a project namespace. Define with qualified names instead
@@ -185,11 +201,12 @@ Rules marked **[tidy]** are enforced by `clang-tidy`. The rest are on you.
   more than one header gets its own header.
 - **STL headers live only in precompiled headers.** Never write `#include <vector>` (or any
   other standard header) in a `.hpp`/`.cpp`. Every target (library or executable) has its own
-  `pch.hpp` next to its `CMakeLists.txt`, registered with
-  `target_precompile_headers(<target> PRIVATE pch.hpp)`.
+  `pch.hpp`, registered with `target_precompile_headers(<target> PRIVATE <path>/pch.hpp)`: a
+  library's in its `src/` folder, an executable's next to its `main.cpp`, a test executable's
+  in its `tests/<target>/` folder.
   - When code needs a new STL header, add it, sorted, to the `pch.hpp` of **every target that
     compiles that code**. For a public `fbs/` header, that means the owning library **and**
-    every target that includes it (app, tests, ...).
+    every target that includes it (app libraries, executables, tests, ...).
   - A new target must get its own `pch.hpp`. Never share one target's PCH with another, and
     never disable PCH (`CMAKE_DISABLE_PRECOMPILE_HEADERS`). The build depends on it.
   - Third-party headers (`<gtest/gtest.h>`, ...) are not STL. Include them in the source files.
@@ -220,7 +237,8 @@ Rules marked **[tidy]** are enforced by `clang-tidy`. The rest are on you.
 
 ## Testing rules
 
-- Every public class or function has tests in `tests/<path>/<file>_test.cpp`. New behaviour
+- Every public class or function has tests in `tests/<target>/<path>/<file>_test.cpp`
+  (`tests/footbsim/...` for the library, `tests/<app>/...` for an app). New behaviour
   and bug fixes come with tests, and a bug fix starts with a test that fails.
 - Name tests `TEST(<Unit>Test, <Behaviour>)`, or `TEST_F` with a fixture named `<Unit>Test`.
   Name the behaviour as a sentence: `DivideByZeroReportsError`.
@@ -234,9 +252,11 @@ Rules marked **[tidy]** are enforced by `clang-tidy`. The rest are on you.
 - Test code follows the same C++ rules (spelled types, brace init, `const` locals, ...).
 - `FBS_ASSERT` failures are tested with death tests (`<Unit>DeathTest` suite, guarded by
   `#ifdef FBS_DEBUG`).
-- STL headers needed by tests go in `tests/pch.hpp`, not in the test files.
-- Register new test files in `tests/CMakeLists.txt`. `gtest_discover_tests` registers
+- STL headers needed by tests go in `tests/<target>/pch.hpp`, not in the test files.
+- Register new test files in `tests/<target>/CMakeLists.txt`. `gtest_discover_tests` registers
   each test case with CTest.
+- Tests that need files create them in their own folder under `testing::TempDir()` (named after
+  the test) and remove it afterwards.
 
 ## CMake rules
 
@@ -253,7 +273,11 @@ Rules marked **[tidy]** are enforced by `clang-tidy`. The rest are on you.
 
   Any other compiler or platform is a configure error. CMake still passes `NDEBUG` in release
   (the standard library uses it), but project code never tests `NDEBUG`.
-- Every target declares its own precompiled header: `target_precompile_headers(<target> PRIVATE pch.hpp)`.
+- Every target declares its own precompiled header: `target_precompile_headers(<target> PRIVATE <path>/pch.hpp)`.
+- Targets: `footbsim_lib` (alias `footbsim::lib`), and per app `footbsim_<app>_lib` (alias
+  `footbsim::<app>_lib`) + `footbsim_<app>` (`OUTPUT_NAME <app>`). A new app gets a line in
+  `apps/CMakeLists.txt` and its tests a line in `tests/CMakeLists.txt`, both inside
+  `FOOTBSIM_BUILD_APP`.
 - List sources explicitly with `target_sources`; don't glob. Public headers go in the
   `FILE_SET HEADERS`.
 - Only use target-based commands (`target_link_libraries`, `target_compile_definitions`, ...).

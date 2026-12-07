@@ -12,8 +12,9 @@ argument-hint: "<library> [version]"
    supports GCC, Clang and MSVC. Read its `LICENSE` file, since the GitHub API often reports
    `NOASSERTION`, and tell the user if it's copyleft.
 3. **Pin it** in `cmake/Dependencies.cmake`, inside the `if()` of the **existing** option of
-   the target that uses it (`FOOTBSIM_BUILD_TESTS` for tests, `FOOTBSIM_BUILD_APP` for the app).
-   A dependency of the library (`src/`) goes outside any `if()`. Never add a new option for it.
+   the target that uses it (`FOOTBSIM_BUILD_TESTS` for tests, `FOOTBSIM_BUILD_APP` for the apps
+   in `apps/`). A dependency of the library (`lib/footbsim/`) goes outside any `if()`. Never
+   add a new option for it.
    ```cmake
    FetchContent_Declare(
      <name>

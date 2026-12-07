@@ -1,12 +1,12 @@
-#include "fbs/team_stats_deriver.hpp"
+#include "fbs/tc/team_stats_deriver.hpp"
 
 #include <gtest/gtest.h>
 
 namespace
 {
-  fbs::TeamRawStats MakeRaw(std::string name)
+  fbs::tc::TeamRawStats MakeRaw(std::string name)
   {
-    fbs::TeamRawStats raw{};
+    fbs::tc::TeamRawStats raw{};
     raw.name = std::move(name);
     raw.matches = 38;
     raw.wins = 15;
@@ -29,17 +29,17 @@ namespace
 
   // Strong and weak sides differing only in even-valued totals, so a half season keeps
   // exactly the same per-game rates.
-  std::vector<fbs::TeamRawStats> MakeStrongAndWeak(int matches)
+  std::vector<fbs::tc::TeamRawStats> MakeStrongAndWeak(int matches)
   {
     const int half{ 38 / matches };
-    fbs::TeamRawStats strong{ MakeRaw("Strong FC") };
+    fbs::tc::TeamRawStats strong{ MakeRaw("Strong FC") };
     strong.matches = matches;
     strong.shots_on_target = 200 / half;
     strong.goals_for = 70 / half;
     strong.wins = 24 / half;
     strong.draws = 8 / half;
     strong.losses = 6 / half;
-    fbs::TeamRawStats weak{ MakeRaw("Weak FC") };
+    fbs::tc::TeamRawStats weak{ MakeRaw("Weak FC") };
     weak.matches = matches;
     weak.shots_on_target = 100 / half;
     weak.goals_for = 30 / half;
@@ -51,9 +51,9 @@ namespace
 
   TEST(TeamStatsDeriverTest, SingleTeamOnItsOwnComesBackExactlyAverage)
   {
-    const std::vector<fbs::TeamRawStats> teams{ MakeRaw("Solo FC") };
+    const std::vector<fbs::tc::TeamRawStats> teams{ MakeRaw("Solo FC") };
 
-    const std::vector<fbs::TeamStats> derived{ fbs::DeriveTeamStats(teams, 0.0) };
+    const std::vector<fbs::TeamStats> derived{ fbs::tc::DeriveTeamStats(teams, 0.0) };
 
     ASSERT_EQ(derived.size(), 1U);
     EXPECT_EQ(derived.at(0).name, "Solo FC");
@@ -66,20 +66,20 @@ namespace
 
   TEST(TeamStatsDeriverTest, BetterAttackingOutputAndResultsScoreHigherOnAttack)
   {
-    fbs::TeamRawStats strong{ MakeRaw("Strong FC") };
+    fbs::tc::TeamRawStats strong{ MakeRaw("Strong FC") };
     strong.shots_on_target = 220;
     strong.goals_for = 80;
     strong.wins = 28;
     strong.draws = 5;
     strong.losses = 5;
-    fbs::TeamRawStats weak{ MakeRaw("Weak FC") };
+    fbs::tc::TeamRawStats weak{ MakeRaw("Weak FC") };
     weak.shots_on_target = 90;
     weak.goals_for = 30;
     weak.wins = 5;
     weak.draws = 5;
     weak.losses = 28;
 
-    const std::vector<fbs::TeamStats> derived{ fbs::DeriveTeamStats({ strong, weak }, 0.0) };
+    const std::vector<fbs::TeamStats> derived{ fbs::tc::DeriveTeamStats({ strong, weak }, 0.0) };
 
     ASSERT_EQ(derived.size(), 2U);
     EXPECT_GT(derived.at(0).attack, derived.at(1).attack);
@@ -87,14 +87,14 @@ namespace
 
   TEST(TeamStatsDeriverTest, ConcedingFarMoreShotsOnTargetScoresLowerOnDefense)
   {
-    fbs::TeamRawStats solid{ MakeRaw("Solid FC") };
+    fbs::tc::TeamRawStats solid{ MakeRaw("Solid FC") };
     solid.shots_on_target_against = 80;
     solid.goals_against = 20;
-    fbs::TeamRawStats leaky{ MakeRaw("Leaky FC") };
+    fbs::tc::TeamRawStats leaky{ MakeRaw("Leaky FC") };
     leaky.shots_on_target_against = 220;
     leaky.goals_against = 70;
 
-    const std::vector<fbs::TeamStats> derived{ fbs::DeriveTeamStats({ solid, leaky }, 0.0) };
+    const std::vector<fbs::TeamStats> derived{ fbs::tc::DeriveTeamStats({ solid, leaky }, 0.0) };
 
     ASSERT_EQ(derived.size(), 2U);
     EXPECT_GT(derived.at(0).defense, derived.at(1).defense);
@@ -102,16 +102,16 @@ namespace
 
   TEST(TeamStatsDeriverTest, MoreCardsAndFoulsPerGameScoreLowerOnDiscipline)
   {
-    fbs::TeamRawStats clean{ MakeRaw("Clean FC") };
+    fbs::tc::TeamRawStats clean{ MakeRaw("Clean FC") };
     clean.yellow_cards = 40;
     clean.red_cards = 1;
     clean.fouls = 300;
-    fbs::TeamRawStats dirty{ MakeRaw("Dirty FC") };
+    fbs::tc::TeamRawStats dirty{ MakeRaw("Dirty FC") };
     dirty.yellow_cards = 100;
     dirty.red_cards = 8;
     dirty.fouls = 550;
 
-    const std::vector<fbs::TeamStats> derived{ fbs::DeriveTeamStats({ clean, dirty }, 0.0) };
+    const std::vector<fbs::TeamStats> derived{ fbs::tc::DeriveTeamStats({ clean, dirty }, 0.0) };
 
     ASSERT_EQ(derived.size(), 2U);
     EXPECT_GT(derived.at(0).discipline, derived.at(1).discipline);
@@ -119,7 +119,7 @@ namespace
 
   TEST(TeamStatsDeriverTest, DerivedStatsStayWithinBandEvenForExtremeInputs)
   {
-    fbs::TeamRawStats dominant{ MakeRaw("Dominant FC") };
+    fbs::tc::TeamRawStats dominant{ MakeRaw("Dominant FC") };
     dominant.shots_on_target = 400;
     dominant.goals_for = 150;
     dominant.wins = 38;
@@ -127,7 +127,7 @@ namespace
     dominant.losses = 0;
     dominant.shots_on_target_against = 5;
     dominant.goals_against = 2;
-    fbs::TeamRawStats hopeless{ MakeRaw("Hopeless FC") };
+    fbs::tc::TeamRawStats hopeless{ MakeRaw("Hopeless FC") };
     hopeless.shots_on_target = 10;
     hopeless.goals_for = 5;
     hopeless.wins = 0;
@@ -136,7 +136,8 @@ namespace
     hopeless.shots_on_target_against = 400;
     hopeless.goals_against = 150;
 
-    const std::vector<fbs::TeamStats> derived{ fbs::DeriveTeamStats({ dominant, hopeless }, 0.0) };
+    const std::vector<fbs::TeamStats> derived{ fbs::tc::DeriveTeamStats({ dominant, hopeless },
+                                                                        0.0) };
 
     for (const fbs::TeamStats& stats : derived)
     {
@@ -149,10 +150,10 @@ namespace
 
   TEST(TeamStatsDeriverTest, LeagueStrengthOffsetShiftsQualityButNotStyle)
   {
-    const std::vector<fbs::TeamRawStats> teams{ MakeRaw("Team A"), MakeRaw("Team B") };
+    const std::vector<fbs::tc::TeamRawStats> teams{ MakeRaw("Team A"), MakeRaw("Team B") };
 
-    const std::vector<fbs::TeamStats> baseline{ fbs::DeriveTeamStats(teams, 0.0) };
-    const std::vector<fbs::TeamStats> shifted{ fbs::DeriveTeamStats(teams, -8.0) };
+    const std::vector<fbs::TeamStats> baseline{ fbs::tc::DeriveTeamStats(teams, 0.0) };
+    const std::vector<fbs::TeamStats> shifted{ fbs::tc::DeriveTeamStats(teams, -8.0) };
 
     ASSERT_EQ(shifted.size(), baseline.size());
     for (std::size_t i{ 0 }; i < baseline.size(); ++i)
@@ -167,10 +168,10 @@ namespace
 
   TEST(TeamStatsDeriverTest, LeagueStrengthOffsetStaysClampedAtTheExtremes)
   {
-    const std::vector<fbs::TeamRawStats> teams{ MakeRaw("Team A"), MakeRaw("Team B") };
+    const std::vector<fbs::tc::TeamRawStats> teams{ MakeRaw("Team A"), MakeRaw("Team B") };
 
-    const std::vector<fbs::TeamStats> pushed_down{ fbs::DeriveTeamStats(teams, -100.0) };
-    const std::vector<fbs::TeamStats> pushed_up{ fbs::DeriveTeamStats(teams, 100.0) };
+    const std::vector<fbs::TeamStats> pushed_down{ fbs::tc::DeriveTeamStats(teams, -100.0) };
+    const std::vector<fbs::TeamStats> pushed_up{ fbs::tc::DeriveTeamStats(teams, 100.0) };
 
     for (const fbs::TeamStats& stats : pushed_down)
     {
@@ -188,9 +189,9 @@ namespace
 
   TEST(TeamStatsDeriverTest, HalfSeasonIsPulledTowardTheAverage)
   {
-    const std::vector<fbs::TeamStats> full{ fbs::DeriveTeamStats(MakeStrongAndWeak(38), 0.0) };
+    const std::vector<fbs::TeamStats> full{ fbs::tc::DeriveTeamStats(MakeStrongAndWeak(38), 0.0) };
 
-    const std::vector<fbs::TeamStats> half{ fbs::DeriveTeamStats(MakeStrongAndWeak(19), 0.0) };
+    const std::vector<fbs::TeamStats> half{ fbs::tc::DeriveTeamStats(MakeStrongAndWeak(19), 0.0) };
 
     // reliability(n) = n / (n + 20), relative to a full 38-match season.
     const double expected_shrink{ (19.0 / 39.0) / (38.0 / 58.0) };
@@ -206,9 +207,11 @@ namespace
 
   TEST(TeamStatsDeriverTest, HalfSeasonShrinksBeforeTheLeagueOffsetIsApplied)
   {
-    const std::vector<fbs::TeamStats> baseline{ fbs::DeriveTeamStats(MakeStrongAndWeak(19), 0.0) };
+    const std::vector<fbs::TeamStats> baseline{ fbs::tc::DeriveTeamStats(MakeStrongAndWeak(19),
+                                                                         0.0) };
 
-    const std::vector<fbs::TeamStats> shifted{ fbs::DeriveTeamStats(MakeStrongAndWeak(19), -16.0) };
+    const std::vector<fbs::TeamStats> shifted{ fbs::tc::DeriveTeamStats(MakeStrongAndWeak(19),
+                                                                        -16.0) };
 
     ASSERT_EQ(shifted.size(), baseline.size());
     for (std::size_t i{ 0 }; i < baseline.size(); ++i)
@@ -219,8 +222,8 @@ namespace
 
   TEST(TeamStatsDeriverTest, SeasonLongerThanFullIsNotStretched)
   {
-    std::vector<fbs::TeamRawStats> long_season{ MakeStrongAndWeak(38) };
-    for (fbs::TeamRawStats& raw : long_season)
+    std::vector<fbs::tc::TeamRawStats> long_season{ MakeStrongAndWeak(38) };
+    for (fbs::tc::TeamRawStats& raw : long_season)
     {
       raw.matches = 76;
       raw.shots_on_target *= 2;
@@ -236,9 +239,9 @@ namespace
       raw.yellow_cards *= 2;
       raw.red_cards *= 2;
     }
-    const std::vector<fbs::TeamStats> full{ fbs::DeriveTeamStats(MakeStrongAndWeak(38), 0.0) };
+    const std::vector<fbs::TeamStats> full{ fbs::tc::DeriveTeamStats(MakeStrongAndWeak(38), 0.0) };
 
-    const std::vector<fbs::TeamStats> longer{ fbs::DeriveTeamStats(long_season, 0.0) };
+    const std::vector<fbs::TeamStats> longer{ fbs::tc::DeriveTeamStats(long_season, 0.0) };
 
     ASSERT_EQ(longer.size(), full.size());
     for (std::size_t i{ 0 }; i < full.size(); ++i)
@@ -250,9 +253,9 @@ namespace
 
   TEST(TeamStatsDeriverTest, FormStaminaAndMoraleAreLeftAtNeutralDefaults)
   {
-    const std::vector<fbs::TeamRawStats> teams{ MakeRaw("Team A"), MakeRaw("Team B") };
+    const std::vector<fbs::tc::TeamRawStats> teams{ MakeRaw("Team A"), MakeRaw("Team B") };
 
-    const std::vector<fbs::TeamStats> derived{ fbs::DeriveTeamStats(teams, 0.0) };
+    const std::vector<fbs::TeamStats> derived{ fbs::tc::DeriveTeamStats(teams, 0.0) };
 
     for (const fbs::TeamStats& stats : derived)
     {
@@ -260,5 +263,48 @@ namespace
       EXPECT_DOUBLE_EQ(stats.stamina, 100.0);
       EXPECT_DOUBLE_EQ(stats.morale, 50.0);
     }
+  }
+
+  TEST(TeamStatsDeriverTest, DeriveByDivisionKeepsRowOrder)
+  {
+    const std::vector<fbs::tc::TeamRow> rows{
+      { .stats = MakeRaw("A1"), .league_offset = 0.0 },
+      { .stats = MakeRaw("B1"), .league_offset = -8.0 },
+      { .stats = MakeRaw("A2"), .league_offset = 0.0 },
+      { .stats = MakeRaw("B2"), .league_offset = -8.0 },
+    };
+
+    const std::vector<fbs::TeamStats> derived{ fbs::tc::DeriveByDivision(rows) };
+
+    ASSERT_EQ(derived.size(), 4U);
+    EXPECT_EQ(derived.at(0).name, "A1");
+    EXPECT_EQ(derived.at(1).name, "B1");
+    EXPECT_EQ(derived.at(2).name, "A2");
+    EXPECT_EQ(derived.at(3).name, "B2");
+  }
+
+  TEST(TeamStatsDeriverTest, DeriveByDivisionRanksEachDivisionOnlyAgainstItself)
+  {
+    const std::vector<fbs::tc::TeamRawStats> pair{ MakeStrongAndWeak(38) };
+    const std::vector<fbs::tc::TeamRow> rows{
+      { .stats = pair.at(0), .league_offset = 0.0 },
+      { .stats = pair.at(1), .league_offset = 0.0 },
+      { .stats = pair.at(0), .league_offset = -8.0 },
+      { .stats = pair.at(1), .league_offset = -8.0 },
+    };
+
+    const std::vector<fbs::TeamStats> derived{ fbs::tc::DeriveByDivision(rows) };
+    const std::vector<fbs::TeamStats> alone{ fbs::tc::DeriveTeamStats(pair, 0.0) };
+
+    ASSERT_EQ(derived.size(), 4U);
+    EXPECT_DOUBLE_EQ(derived.at(0).attack, alone.at(0).attack);
+    EXPECT_DOUBLE_EQ(derived.at(1).attack, alone.at(1).attack);
+    EXPECT_DOUBLE_EQ(derived.at(2).attack, alone.at(0).attack - 8.0);
+    EXPECT_DOUBLE_EQ(derived.at(3).attack, alone.at(1).attack - 8.0);
+  }
+
+  TEST(TeamStatsDeriverTest, DeriveByDivisionOfNoRowsIsEmpty)
+  {
+    EXPECT_TRUE(fbs::tc::DeriveByDivision({}).empty());
   }
 } // namespace

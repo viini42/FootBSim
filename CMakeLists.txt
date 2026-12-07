@@ -24,7 +24,7 @@ list(APPEND CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/cmake")
 # Options
 # ---------------------------------------------------------------------------
 option(FOOTBSIM_BUILD_TESTS "Build unit tests" ${PROJECT_IS_TOP_LEVEL})
-option(FOOTBSIM_BUILD_APP "Build the executable" ${PROJECT_IS_TOP_LEVEL})
+option(FOOTBSIM_BUILD_APP "Build the executables in apps/" ${PROJECT_IS_TOP_LEVEL})
 option(FOOTBSIM_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" ON)
 option(FOOTBSIM_ENABLE_CLANG_TIDY "Run clang-tidy while compiling project targets" OFF)
 option(FOOTBSIM_ENABLE_SANITIZERS "Enable AddressSanitizer + UndefinedBehaviorSanitizer" OFF)
@@ -35,10 +35,10 @@ include(Dependencies)
 # ---------------------------------------------------------------------------
 # Targets
 # ---------------------------------------------------------------------------
-add_subdirectory(src)
+add_subdirectory(lib/footbsim)
 
 if(FOOTBSIM_BUILD_APP)
-  add_subdirectory(app)
+  add_subdirectory(apps)
 endif()
 
 if(FOOTBSIM_BUILD_TESTS)

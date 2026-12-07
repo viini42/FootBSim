@@ -18,9 +18,9 @@ template values. Each name appears in several forms:
 | Form | Template value | Used for | Example result |
 |---|---|---|---|
 | Project name as given | `MyProject` | CMake `project()` name, README title | `SimpleCad` |
-| Project name, lower case | `myproject` | targets (`myproject_core`, alias `myproject::core`), executable, `myproject_configure_target()` | `simplecad` |
+| Project name, lower case | `myproject` | targets (`myproject_lib`, alias `myproject::lib`, `myproject_<app>`), executables, `myproject_configure_target()` | `simplecad` |
 | Project name, upper case | `MYPROJECT` | CMake options and variables (`MYPROJECT_BUILD_TESTS`); not C++ macros | `SIMPLECAD` |
-| Prefix | `tmpl` | root namespace, include folder `include/tmpl/`, `"tmpl/..."` includes | `scad` |
+| Prefix | `tmpl` | root namespace, include folders `lib/<lib>/include/tmpl/` and `apps/<app>/include/tmpl/`, `"tmpl/..."` includes | `scad` |
 | Prefix, upper case | `TMPL` | every C++ macro and define (`TMPL_ASSERT`, `TMPL_DEBUG`, `TMPL_PLATFORM_LINUX`), `.clang-tidy` `'^TMPL_'` | `SCAD` |
 
 ## Prefix rules
@@ -38,7 +38,8 @@ template values. Each name appears in several forms:
 2. List what will be touched (`git grep` also needs files to be at least staged; in a repo
    without commits, use `grep -rnI --exclude-dir=build --exclude-dir=.git`):
    `git grep -n -I -e <OldName> -e <oldname> -e <OLDNAME> -e <OLDPREFIX> -w -e <oldprefix>`.
-3. Move the include folder: `git mv include/<oldprefix> include/<prefix>` (or `mv` if untracked).
+3. Move every include folder (`lib/*/include/<oldprefix>` and `apps/*/include/<oldprefix>`):
+   `git mv <dir>/include/<oldprefix> <dir>/include/<prefix>` (or `mv` if untracked).
 4. **First time only** (the current names are the template values): delete the block between
    `<!-- template-only:begin -->` and `<!-- template-only:end -->` in `README.md`, markers
    included. It explains how to rename the template and is meaningless afterwards.

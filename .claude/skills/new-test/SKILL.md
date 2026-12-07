@@ -22,8 +22,10 @@ install it system-wide or vendor it).
      containers/strings, a single element, very large inputs
    - invariants after a failed operation (did the state stay unchanged?)
 
-3. **Pick the file**: `tests/<sub>/<stem>_test.cpp`, matching `src/<sub>/<stem>.cpp`. If you create it,
-   add it to `add_executable(footbsim_tests ...)` in `tests/CMakeLists.txt`, sorted.
+3. **Pick the file**: `tests/footbsim/<sub>/<stem>_test.cpp` for `lib/footbsim/src/<sub>/<stem>.cpp`,
+   or `tests/<app>/<stem>_test.cpp` for `apps/<app>/src/<stem>.cpp`. If you create it, add it,
+   sorted, to the `add_executable(...)` in that folder's `CMakeLists.txt`
+   (`footbsim_lib_tests` or `footbsim_<app>_tests`).
 
 4. **Write the tests** using this structure:
    ```cpp
@@ -31,7 +33,7 @@ install it system-wide or vendor it).
 
    #include <gmock/gmock.h> // only if matchers or mocks are used
    #include <gtest/gtest.h>
-   // No STL includes here: add them to tests/pch.hpp.
+   // No STL includes here: add them to tests/<target>/pch.hpp.
 
    namespace // anonymous only: never reopen fbs in tests
    {
@@ -61,8 +63,10 @@ install it system-wide or vendor it).
    - Use gmock matchers (`ElementsAre`, `HasSubstr`, `Field`, ...) for readable
      container/struct assertions.
    - Mock interfaces with `MOCK_METHOD(ret, name, (args), (const, override));`. Put
-     reusable mocks in `tests/mocks/mock_<stem>.hpp`.
+     reusable mocks in `tests/<target>/mocks/mock_<stem>.hpp`.
    - Use `EXPECT_THROW`/`EXPECT_NO_THROW` only for APIs documented to throw.
+   - Tests that need files write them in a folder of their own under `testing::TempDir()`,
+     named after the test, created in `SetUp` and removed in `TearDown`.
    - Use death tests (`EXPECT_DEATH`) for `FBS_ASSERT` contract violations, in a
      `<Unit>DeathTest` suite guarded by `#ifdef FBS_DEBUG` (asserts are compiled out
      in release).
