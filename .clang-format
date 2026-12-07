@@ -1,15 +1,27 @@
-## This is Vinicius Almada <viniciusalmada10@gmail.com>
-## clang-format options.
-## Available at <https://gist.github.com/viniciusalmada/198b4db50618437aa3d8d5e757bb2ed7>
-
----
-BasedOnStyle: LLVM
-IndentWidth: 2
 ---
 Language: Cpp
-UseTab: Never
+BasedOnStyle: LLVM
+# clang-format has no "c++23" value; Latest parses C++23 syntax.
+Standard: Latest
+
+# --- Indentation -------------------------------------------------------------
+ColumnLimit: 100
 IndentWidth: 2
 TabWidth: 2
+UseTab: Never
+ContinuationIndentWidth: 2
+ConstructorInitializerIndentWidth: 2
+AccessModifierOffset: -2
+NamespaceIndentation: All
+IndentCaseLabels: false
+IndentPPDirectives: BeforeHash
+
+# --- Pointers / qualifiers ---------------------------------------------------
+PointerAlignment: Left
+ReferenceAlignment: Pointer
+QualifierAlignment: Leave
+
+# --- Braces --------------------------------------------------------------------
 BreakBeforeBraces: Custom
 BraceWrapping:
   AfterCaseLabel: true
@@ -24,27 +36,45 @@ BraceWrapping:
   BeforeCatch: true
   BeforeElse: true
   BeforeLambdaBody: true
-IndentCaseLabels: false
-ColumnLimit: 100
-IncludeBlocks: Regroup
-ContinuationIndentWidth: 2
-AccessModifierOffset: -2
-NamespaceIndentation: All
+InsertBraces: true
+Cpp11BracedListStyle: Block
 FixNamespaceComments: false
-Cpp11BracedListStyle: false
-PointerAlignment: Left
-Standard: c++20
-AlignAfterOpenBracket: Align
-AlignOperands: Align
-AllowShortLambdasOnASingleLine: All
-AlignTrailingComments: true
-AllowAllArgumentsOnNextLine: false
-BinPackArguments: false
-BinPackParameters: false
-AllowAllParametersOfDeclarationOnNextLine: false
-IndentPPDirectives: BeforeHash
-AlwaysBreakTemplateDeclarations: Yes
-BreakConstructorInitializers: AfterColon
+
+# --- Short constructs ----------------------------------------------------------
 AllowShortFunctionsOnASingleLine: Inline
-## Use PackConstructorInitializers: CurrentLine in clang-format 14+
-ConstructorInitializerAllOnOneLineOrOnePerLine: true
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortBlocksOnASingleLine: Never
+AllowShortLambdasOnASingleLine: All
+
+# --- Breaking / packing ------------------------------------------------------
+AlignAfterOpenBracket: true
+AlignOperands: Align
+AlignTrailingComments:
+  Kind: Always
+  OverEmptyLines: 0
+AllowAllArgumentsOnNextLine: false
+AllowAllParametersOfDeclarationOnNextLine: false
+BinPackArguments: false
+BinPackParameters: OnePerLine
+AlwaysBreakBeforeMultilineStrings: false
+BreakTemplateDeclarations: Yes
+BreakConstructorInitializers: AfterColon
+PackConstructorInitializers: CurrentLine
+
+# --- Blank lines -------------------------------------------------------------
+InsertNewlineAtEOF: true
+KeepEmptyLines:
+  AtStartOfBlock: false
+MaxEmptyLinesToKeep: 1
+SeparateDefinitionBlocks: Always
+
+# --- Includes (LLVM default categories: "..." first, then <...>) ------------
+SortIncludes:
+  Enabled: true
+  IgnoreCase: false
+IncludeBlocks: Regroup
+
+# --- Macros --------------------------------------------------------------------
+ForEachMacros: [TEST_CLASS, TEST_METHOD]
+...

@@ -1,14 +1,9 @@
-#include "footbsim/championship.hpp"
+#include "fbs/championship.hpp"
 
-#include "footbsim/match_context.hpp"
-#include "footbsim/match_engine.hpp"
-#include "footbsim/messages.hpp"
-#include "footbsim/post_match.hpp"
-
-#include <algorithm>
-#include <iomanip>
-#include <iostream>
-#include <stdexcept>
+#include "fbs/match_context.hpp"
+#include "fbs/match_engine.hpp"
+#include "fbs/messages.hpp"
+#include "fbs/post_match.hpp"
 
 namespace
 {
@@ -21,6 +16,7 @@ namespace
   std::vector<int> InitialSlots(int teamCount)
   {
     std::vector<int> slots;
+    slots.reserve(static_cast<std::size_t>(teamCount) + 1);
     for (int i = 0; i < teamCount; ++i)
     {
       slots.push_back(i);
@@ -37,28 +33,28 @@ namespace
     std::rotate(slots.begin() + 1, slots.end() - 1, slots.end());
   }
 
-  void UpdateEntry(footbsim::StandingsEntry& entry, int goalsFor, int goalsAgainst)
+  void UpdateEntry(fbs::StandingsEntry& entry, int goalsFor, int goalsAgainst)
   {
     entry.played += 1;
     entry.goals_for += goalsFor;
     entry.goals_against += goalsAgainst;
-    switch (footbsim::OutcomeFor(goalsFor, goalsAgainst))
+    switch (fbs::OutcomeFor(goalsFor, goalsAgainst))
     {
-    case footbsim::MatchOutcome::WIN:
+    case fbs::MatchOutcome::WIN:
       entry.wins += 1;
       entry.points += 3;
       break;
-    case footbsim::MatchOutcome::DRAW:
+    case fbs::MatchOutcome::DRAW:
       entry.draws += 1;
       entry.points += 1;
       break;
-    case footbsim::MatchOutcome::LOSS:
+    case fbs::MatchOutcome::LOSS:
       entry.losses += 1;
       break;
     }
   }
 
-  bool RanksAbove(const footbsim::StandingsEntry& a, const footbsim::StandingsEntry& b)
+  bool RanksAbove(const fbs::StandingsEntry& a, const fbs::StandingsEntry& b)
   {
     if (a.points != b.points)
     {
@@ -100,7 +96,7 @@ namespace
 
 } // namespace
 
-footbsim::Championship::Championship(std::vector<TeamConfig> teams, ChampionshipOptions options) :
+fbs::Championship::Championship(std::vector<TeamConfig> teams, ChampionshipOptions options) :
     m_teams{ std::move(teams) }, m_options{ options }
 {
   if (m_teams.size() < 2)
@@ -121,8 +117,8 @@ footbsim::Championship::Championship(std::vector<TeamConfig> teams, Championship
     std::vector<Fixture> fixtures;
     for (int i = 0; i < half; ++i)
     {
-      const int a = slots[static_cast<std::size_t>(i)];
-      const int b = slots[slots.size() - 1 - static_cast<std::size_t>(i)];
+      const int a = slots.at(static_cast<std::size_t>(i));
+      const int b = slots.at(slots.size() - 1 - static_cast<std::size_t>(i));
       if (a == BYE || b == BYE)
       {
         continue;
@@ -141,7 +137,7 @@ footbsim::Championship::Championship(std::vector<TeamConfig> teams, Championship
     for (int round = 0; round < legs; ++round)
     {
       std::vector<Fixture> reversed;
-      for (const Fixture& fixture : m_schedule[static_cast<std::size_t>(round)])
+      for (const Fixture& fixture : m_schedule.at(static_cast<std::size_t>(round)))
       {
         reversed.push_back(Fixture{ .home = fixture.away, .away = fixture.home });
       }
@@ -150,27 +146,27 @@ footbsim::Championship::Championship(std::vector<TeamConfig> teams, Championship
   }
 }
 
-int footbsim::Championship::RoundCount() const
+int fbs::Championship::RoundCount() const
 {
   return static_cast<int>(m_schedule.size());
 }
 
-int footbsim::Championship::RoundsPlayed() const
+int fbs::Championship::RoundsPlayed() const
 {
   return m_rounds_played;
 }
 
-bool footbsim::Championship::IsFinished() const
+bool fbs::Championship::IsFinished() const
 {
   return m_rounds_played >= RoundCount();
 }
 
-void footbsim::Championship::PlayFixture(const Fixture& fixture,
-                                         int round,
-                                         std::vector<MatchRecord>& played)
+void fbs::Championship::PlayFixture(const Fixture& fixture,
+                                    int round,
+                                    std::vector<MatchRecord>& played)
 {
-  TeamConfig& home = m_teams[static_cast<std::size_t>(fixture.home)];
-  TeamConfig& away = m_teams[static_cast<std::size_t>(fixture.away)];
+  TeamConfig& home = m_teams.at(static_cast<std::size_t>(fixture.home));
+  TeamConfig& away = m_teams.at(static_cast<std::size_t>(fixture.away));
 
   std::optional<std::uint64_t> match_seed;
   if (m_options.seed.has_value())
@@ -182,10 +178,10 @@ void footbsim::Championship::PlayFixture(const Fixture& fixture,
   MatchEngine engine{ home, away, MatchContext{ home.stats, away.stats }, match_seed };
   const MatchResult result = engine.Simulate();
 
-  UpdateEntry(m_table[static_cast<std::size_t>(fixture.home)],
+  UpdateEntry(m_table.at(static_cast<std::size_t>(fixture.home)),
               result.home_goals,
               result.away_goals);
-  UpdateEntry(m_table[static_cast<std::size_t>(fixture.away)],
+  UpdateEntry(m_table.at(static_cast<std::size_t>(fixture.away)),
               result.away_goals,
               result.home_goals);
 
@@ -201,7 +197,7 @@ void footbsim::Championship::PlayFixture(const Fixture& fixture,
   }
 }
 
-std::vector<footbsim::MatchRecord> footbsim::Championship::SimulateNextRound()
+std::vector<fbs::MatchRecord> fbs::Championship::SimulateNextRound()
 {
   std::vector<MatchRecord> played;
   if (IsFinished())
@@ -210,7 +206,7 @@ std::vector<footbsim::MatchRecord> footbsim::Championship::SimulateNextRound()
   }
 
   const int round = m_rounds_played + 1;
-  for (const Fixture& fixture : m_schedule[static_cast<std::size_t>(m_rounds_played)])
+  for (const Fixture& fixture : m_schedule.at(static_cast<std::size_t>(m_rounds_played)))
   {
     PlayFixture(fixture, round, played);
   }
@@ -220,7 +216,7 @@ std::vector<footbsim::MatchRecord> footbsim::Championship::SimulateNextRound()
   return played;
 }
 
-void footbsim::Championship::SimulateSeason()
+void fbs::Championship::SimulateSeason()
 {
   while (!IsFinished())
   {
@@ -228,24 +224,24 @@ void footbsim::Championship::SimulateSeason()
   }
 }
 
-std::vector<footbsim::StandingsEntry> footbsim::Championship::Standings() const
+std::vector<fbs::StandingsEntry> fbs::Championship::Standings() const
 {
   std::vector<StandingsEntry> sorted = m_table;
-  std::sort(sorted.begin(), sorted.end(), RanksAbove);
+  std::ranges::sort(sorted, RanksAbove);
   return sorted;
 }
 
-const std::vector<footbsim::MatchRecord>& footbsim::Championship::Results() const
+const std::vector<fbs::MatchRecord>& fbs::Championship::Results() const
 {
   return m_results;
 }
 
-const std::vector<footbsim::TeamConfig>& footbsim::Championship::Teams() const
+const std::vector<fbs::TeamConfig>& fbs::Championship::Teams() const
 {
   return m_teams;
 }
 
-void footbsim::PrintStandings(const std::vector<StandingsEntry>& standings)
+void fbs::PrintStandings(const std::vector<StandingsEntry>& standings)
 {
   std::cout << std::left << std::setw(4) << messages::PositionLabel()
             << PadName(messages::TeamLabel());

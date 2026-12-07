@@ -1,0 +1,28 @@
+#include "@include_path@/@file_stem@.hpp"
+
+#include <gtest/gtest.h>
+
+namespace
+{
+  class @ClassName@Test : public ::testing::Test
+  {
+  protected:
+    @namespace@::@ClassName@ m_sut{};
+  };
+
+  TEST_F(@ClassName@Test, DoWorkReturnsValueForValidInput)
+  {
+    const std::expected<int, @namespace@::@ClassName@Error> result{ m_sut.DoWork(1) };
+
+    ASSERT_TRUE(result.has_value());
+    EXPECT_EQ(*result, 1);
+  }
+
+  TEST_F(@ClassName@Test, DoWorkRejectsNegativeInput)
+  {
+    const std::expected<int, @namespace@::@ClassName@Error> result{ m_sut.DoWork(-1) };
+
+    ASSERT_FALSE(result.has_value());
+    EXPECT_EQ(result.error(), @namespace@::@ClassName@Error::INVALID_ARGUMENT);
+  }
+} // namespace

@@ -1,9 +1,6 @@
-#include "footbsim/match_state.hpp"
+#include "fbs/match_state.hpp"
 
-#include "footbsim/messages.hpp"
-
-#include <iomanip>
-#include <iostream>
+#include "fbs/messages.hpp"
 
 namespace
 {
@@ -16,7 +13,7 @@ namespace
 
 } // namespace
 
-void footbsim::MatchResult::PrintLog(const std::string& homeName, const std::string& awayName) const
+void fbs::MatchResult::PrintLog(const std::string& homeName, const std::string& awayName) const
 {
   std::cout << homeName << " " << messages::Versus() << " " << awayName << "\n";
   std::cout << "----------------------------------------\n";

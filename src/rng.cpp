@@ -1,6 +1,4 @@
-#include "footbsim/rng.hpp"
-
-#include <algorithm>
+#include "fbs/rng.hpp"
 
 namespace
 {
@@ -17,21 +15,21 @@ namespace
 
 } // namespace
 
-footbsim::Rng::Rng(std::optional<std::uint64_t> seed) : m_engine{ MakeSeed(seed) } {}
+fbs::Rng::Rng(std::optional<std::uint64_t> seed) : m_engine{ MakeSeed(seed) } {}
 
-double footbsim::Rng::Uniform01()
+double fbs::Rng::Uniform01()
 {
   std::uniform_real_distribution<double> dist{ 0.0, 1.0 };
   return dist(m_engine);
 }
 
-bool footbsim::Rng::Bernoulli(double probability)
+bool fbs::Rng::Bernoulli(double probability)
 {
   std::bernoulli_distribution dist{ std::clamp(probability, 0.0, 1.0) };
   return dist(m_engine);
 }
 
-double footbsim::Rng::Normal(double mean, double stddev)
+double fbs::Rng::Normal(double mean, double stddev)
 {
   std::normal_distribution<double> dist{ mean, std::max(stddev, 0.0) };
   return dist(m_engine);

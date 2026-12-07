@@ -1,0 +1,35 @@
+#pragma once
+
+#include "fbs/pitch_zone.hpp"
+
+namespace fbs
+{
+
+  enum class EventType : std::uint8_t
+  {
+    KICKOFF,
+    PASS,
+    TURNOVER,
+    SHOT,
+    GOAL,
+    SAVE,
+    BLOCK,
+    MISS,
+    CORNER,
+    FOUL,
+    YELLOW_CARD,
+    RED_CARD,
+    HALF_TIME,
+    FULL_TIME,
+  };
+
+  struct MatchEvent
+  {
+    int minute = 0;
+    EventType type{};
+    std::string team; // team name this event is attributed to (empty for neutral events)
+    PitchZone zone = PitchZone::MIDFIELD;
+    std::string description;
+  };
+
+} // namespace fbs

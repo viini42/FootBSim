@@ -1,0 +1,18 @@
+#pragma once
+
+namespace @namespace@
+{
+  enum class @ClassName@Error : std::uint8_t
+  {
+    INVALID_ARGUMENT,
+  };
+
+  class @ClassName@
+  {
+  public:
+    [[nodiscard]] std::expected<int, @ClassName@Error> DoWork(int input) const noexcept;
+
+  private:
+    int m_state{ 0 };
+  };
+} // namespace @namespace@
