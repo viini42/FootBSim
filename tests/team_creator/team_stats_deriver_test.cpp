@@ -64,6 +64,23 @@ namespace
     EXPECT_DOUBLE_EQ(derived.at(0).aggression, 50.0);
   }
 
+  TEST(TeamStatsDeriverTest, IdentityFieldsArePassedThrough)
+  {
+    fbs::tc::TeamRawStats raw{ MakeRaw("Grêmio") };
+    raw.tla = "GRE";
+    raw.city = "Porto Alegre";
+    raw.state = "RS";
+    raw.region = "South";
+
+    const std::vector<fbs::TeamStats> derived{ fbs::tc::DeriveTeamStats({ raw }, 0.0) };
+
+    ASSERT_EQ(derived.size(), 1U);
+    EXPECT_EQ(derived.at(0).tla, "GRE");
+    EXPECT_EQ(derived.at(0).city, "Porto Alegre");
+    EXPECT_EQ(derived.at(0).state, "RS");
+    EXPECT_EQ(derived.at(0).region, "South");
+  }
+
   TEST(TeamStatsDeriverTest, BetterAttackingOutputAndResultsScoreHigherOnAttack)
   {
     fbs::tc::TeamRawStats strong{ MakeRaw("Strong FC") };

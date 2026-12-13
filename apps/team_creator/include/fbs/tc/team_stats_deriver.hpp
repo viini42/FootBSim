@@ -18,6 +18,8 @@ namespace fbs::tc
   struct TeamRawStats
   {
     std::string name;
+    // Passed straight through to the derived stats, like the location below.
+    std::string tla;
 
     // Home location -- identity/metadata, passed straight through to the
     // derived stats untouched, not used in any derivation formula.

@@ -163,6 +163,7 @@ std::vector<fbs::TeamStats> fbs::tc::DeriveTeamStats(const std::vector<TeamRawSt
 
     TeamStats s;
     s.name = teams.at(i).name;
+    s.tla = teams.at(i).tla;
     s.city = teams.at(i).city;
     s.state = teams.at(i).state;
     s.region = teams.at(i).region;

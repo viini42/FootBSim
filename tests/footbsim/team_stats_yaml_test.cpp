@@ -5,6 +5,7 @@
 namespace
 {
   constexpr std::string_view FULL_TEAM_YAML{ "name: São Paulo\n"
+                                             "tla: SPA\n"
                                              "city: São Paulo\n"
                                              "state: SP\n"
                                              "region: Southeast\n"
@@ -21,6 +22,7 @@ namespace
   {
     fbs::TeamStats team;
     team.name = std::move(name);
+    team.tla = "GRE";
     team.city = "Porto Alegre";
     team.state = "RS";
     team.region = "South";
@@ -91,6 +93,7 @@ namespace
 
     ASSERT_TRUE(team.has_value());
     EXPECT_EQ(team->name, "São Paulo");
+    EXPECT_EQ(team->tla, "SPA");
     EXPECT_EQ(team->city, "São Paulo");
     EXPECT_EQ(team->state, "SP");
     EXPECT_EQ(team->region, "Southeast");
@@ -127,6 +130,7 @@ namespace
     ASSERT_TRUE(saved.has_value());
     ASSERT_TRUE(loaded.has_value());
     EXPECT_EQ(loaded->name, original.name);
+    EXPECT_EQ(loaded->tla, original.tla);
     EXPECT_EQ(loaded->city, original.city);
     EXPECT_EQ(loaded->state, original.state);
     EXPECT_EQ(loaded->region, original.region);
@@ -220,6 +224,7 @@ namespace
   INSTANTIATE_TEST_SUITE_P(EveryField,
                            TeamStatsYamlMissingFieldTest,
                            testing::Values("name",
+                                           "tla",
                                            "city",
                                            "state",
                                            "region",
@@ -263,6 +268,27 @@ namespace
     ASSERT_FALSE(team.has_value());
     EXPECT_EQ(team.error(), fbs::TeamYamlError::INVALID_VALUE);
   }
+
+  class TeamStatsYamlInvalidTlaTest : public TeamStatsYamlTest,
+                                      public testing::WithParamInterface<std::string_view>
+  {
+  };
+
+  TEST_P(TeamStatsYamlInvalidTlaTest, LoadReportsInvalidValue)
+  {
+    const std::filesystem::path path{
+      WriteFile("team.yaml", WithoutKey("tla") + std::format("tla: '{}'\n", GetParam()))
+    };
+
+    const std::expected<fbs::TeamStats, fbs::TeamYamlError> team{ fbs::LoadTeamStats(path) };
+
+    ASSERT_FALSE(team.has_value());
+    EXPECT_EQ(team.error(), fbs::TeamYamlError::INVALID_VALUE);
+  }
+
+  INSTANTIATE_TEST_SUITE_P(BadTlas,
+                           TeamStatsYamlInvalidTlaTest,
+                           testing::Values("", "SP", "SPFC", "spa", "S1A", "SÃO"));
 
   TEST_F(TeamStatsYamlTest, LoadDirectoryReadsYamlFilesInFileNameOrder)
   {

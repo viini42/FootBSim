@@ -9,6 +9,8 @@ namespace fbs
   struct TeamStats
   {
     std::string name;
+    // Three-letter abbreviation shown in scoreboards and tables, e.g. "FLA".
+    std::string tla;
 
     // Home location -- identity/metadata, not gameplay stats. city and
     // state are free text (state as its 2-letter Brazilian abbreviation,

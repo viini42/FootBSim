@@ -8,6 +8,7 @@ namespace
 {
 
   constexpr std::string_view NAME_KEY{ "name" };
+  constexpr std::string_view TLA_KEY{ "tla" };
   constexpr std::string_view CITY_KEY{ "city" };
   constexpr std::string_view STATE_KEY{ "state" };
   constexpr std::string_view REGION_KEY{ "region" };
@@ -21,6 +22,7 @@ namespace
   constexpr std::string_view MORALE_KEY{ "morale" };
 
   constexpr std::string_view TEAM_FILE_EXTENSION{ ".yaml" };
+  constexpr std::size_t TLA_LENGTH{ 3 };
 
   // Reads fields from a YAML map, remembering the first failure so a whole
   // TeamStats can be filled before checking for errors once.
@@ -110,6 +112,12 @@ namespace
     }
   }
 
+  bool IsValidTla(std::string_view tla)
+  {
+    return tla.size() == TLA_LENGTH &&
+           std::ranges::all_of(tla, [](char c) { return c >= 'A' && c <= 'Z'; });
+  }
+
   std::expected<fbs::TeamStats, fbs::TeamYamlError> ReadTeamStats(const YAML::Node& root)
   {
     if (!root.IsMap())
@@ -120,6 +128,7 @@ namespace
     FieldReader reader{ root };
     fbs::TeamStats stats;
     stats.name = reader.String(NAME_KEY);
+    stats.tla = reader.String(TLA_KEY);
     stats.city = reader.String(CITY_KEY);
     stats.state = reader.String(STATE_KEY);
     stats.region = reader.String(REGION_KEY);
@@ -136,7 +145,7 @@ namespace
     {
       return std::unexpected{ *error };
     }
-    if (stats.name.empty())
+    if (stats.name.empty() || !IsValidTla(stats.tla))
     {
       return std::unexpected{ fbs::TeamYamlError::INVALID_VALUE };
     }
@@ -158,6 +167,7 @@ namespace
     YAML::Emitter out;
     out << YAML::BeginMap;
     EmitField(out, NAME_KEY, stats.name);
+    EmitField(out, TLA_KEY, stats.tla);
     EmitField(out, CITY_KEY, stats.city);
     EmitField(out, STATE_KEY, stats.state);
     EmitField(out, REGION_KEY, stats.region);

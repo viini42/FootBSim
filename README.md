@@ -99,6 +99,7 @@ keys are ignored:
 
 ```yaml
 name: São Paulo
+tla: SPA
 city: São Paulo
 state: SP
 region: Southeast

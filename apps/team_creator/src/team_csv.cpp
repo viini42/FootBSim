@@ -3,30 +3,19 @@
 namespace
 {
 
-  constexpr std::array<std::string_view, 23> REQUIRED_COLUMNS{
-    "name",
-    "matches",
-    "wins",
-    "draws",
-    "losses",
-    "goals_for",
-    "goals_against",
-    "shots",
-    "shots_on_target",
-    "shots_against",
-    "shots_on_target_against",
-    "possession_pct",
-    "pass_accuracy_pct",
-    "fouls",
-    "corners",
-    "yellow_cards",
-    "red_cards",
-    "expected_goals",
-    "expected_goals_against",
-    "league_offset",
-    "city",
-    "state",
-    "region",
+  constexpr std::array<std::string_view, 24> REQUIRED_COLUMNS{
+    "name",           "tla",
+    "matches",        "wins",
+    "draws",          "losses",
+    "goals_for",      "goals_against",
+    "shots",          "shots_on_target",
+    "shots_against",  "shots_on_target_against",
+    "possession_pct", "pass_accuracy_pct",
+    "fouls",          "corners",
+    "yellow_cards",   "red_cards",
+    "expected_goals", "expected_goals_against",
+    "league_offset",  "city",
+    "state",          "region",
   };
 
   using ColumnIndex = std::map<std::string, std::size_t, std::less<>>;
@@ -69,6 +58,7 @@ namespace
     fbs::tc::TeamRow row;
     fbs::tc::TeamRawStats& t{ row.stats };
     t.name = field("name");
+    t.tla = field("tla");
     t.matches = std::stoi(field("matches"));
     t.wins = std::stoi(field("wins"));
     t.draws = std::stoi(field("draws"));

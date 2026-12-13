@@ -5,12 +5,12 @@
 namespace
 {
   constexpr std::string_view HEADER{
-    "name,matches,wins,draws,losses,goals_for,goals_against,shots,shots_on_target,"
+    "name,tla,matches,wins,draws,losses,goals_for,goals_against,shots,shots_on_target,"
     "shots_against,shots_on_target_against,possession_pct,pass_accuracy_pct,fouls,corners,"
     "yellow_cards,red_cards,expected_goals,expected_goals_against,league_offset,city,state,region"
   };
   constexpr std::string_view ROW{
-    "Grêmio,38,15,10,13,50,45,400,140,410,150,52.5,85.1,420,180,70,3,48.25,44.5,-8,Porto "
+    "Grêmio,GRE,38,15,10,13,50,45,400,140,410,150,52.5,85.1,420,180,70,3,48.25,44.5,-8,Porto "
     "Alegre,RS,South"
   };
 
@@ -27,6 +27,7 @@ namespace
     ASSERT_EQ(rows.size(), 1U);
     const fbs::tc::TeamRawStats& t{ rows.at(0).stats };
     EXPECT_EQ(t.name, "Grêmio");
+    EXPECT_EQ(t.tla, "GRE");
     EXPECT_EQ(t.matches, 38);
     EXPECT_EQ(t.wins, 15);
     EXPECT_EQ(t.draws, 10);

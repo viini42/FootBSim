@@ -19,9 +19,9 @@ namespace fbs
 
   /**
    * Reads one team file: a YAML map holding every TeamStats field, keyed by the field name
-   * (name, city, state, region, attack, defense, midfield, discipline, aggression, form,
-   * stamina, morale). Every field is required and `name` must not be empty; other keys are
-   * ignored.
+   * (name, tla, city, state, region, attack, defense, midfield, discipline, aggression, form,
+   * stamina, morale). Every field is required, `name` must not be empty and `tla` must be
+   * three upper-case ASCII letters (A-Z); other keys are ignored.
    */
   [[nodiscard]] std::expected<TeamStats, TeamYamlError>
   LoadTeamStats(const std::filesystem::path& path);
