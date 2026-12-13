@@ -290,3 +290,4 @@ asking, and asks before every `git push`.
 |---|---|---|---|
 | GoogleTest / GoogleMock | 1.17.0 | BSD-3-Clause | tests |
 | yaml-cpp | 0.9.0 | MIT | `footbsim_lib` (team YAML files) |
+| saucer | 8.0.0 | MIT | `footbsim_playground` (webview UI; pulls glaze and other deps via CPM, needs WebKitGTK 6.0, libadwaita, json-glib) |

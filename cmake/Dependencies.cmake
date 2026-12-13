@@ -40,3 +40,21 @@ if(FOOTBSIM_BUILD_TESTS)
 
   include(GoogleTest)
 endif()
+
+# --- saucer (apps/playground: webview UI) -------------------------------------
+# saucer fetches its own dependencies (glaze, coco, rebind, ...) through CPM, pinned by its
+# own release to fixed versions. On Linux it needs the system packages gtk4, libadwaita-1,
+# json-glib-1.0 and webkitgtk-6.0 (pkg-config).
+if(FOOTBSIM_BUILD_APP)
+  set(saucer_examples OFF CACHE BOOL "" FORCE)
+  set(saucer_tests OFF CACHE BOOL "" FORCE)
+  set(saucer_static ON CACHE BOOL "" FORCE)
+
+  FetchContent_Declare(
+    saucer
+    URL https://github.com/saucer/saucer/archive/refs/tags/v8.0.0.tar.gz
+    URL_HASH SHA256=a377cecae5f6cc6a3e05aeadc683a17e1ffe1eaabd2f75a3a391ef5acda2db1e
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+    SYSTEM)
+  FetchContent_MakeAvailable(saucer)
+endif()
