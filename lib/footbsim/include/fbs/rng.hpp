@@ -11,6 +11,7 @@ namespace fbs
     explicit Rng(std::optional<std::uint64_t> seed);
 
     double Uniform01();
+    int UniformInt(int min, int max);
     bool Bernoulli(double probability);
     double Normal(double mean, double stddev);
 

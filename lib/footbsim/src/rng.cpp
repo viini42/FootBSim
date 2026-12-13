@@ -23,6 +23,12 @@ double fbs::Rng::Uniform01()
   return dist(m_engine);
 }
 
+int fbs::Rng::UniformInt(int min, int max)
+{
+  std::uniform_int_distribution<int> dist{ min, max };
+  return dist(m_engine);
+}
+
 bool fbs::Rng::Bernoulli(double probability)
 {
   std::bernoulli_distribution dist{ std::clamp(probability, 0.0, 1.0) };
