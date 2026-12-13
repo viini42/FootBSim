@@ -1,8 +1,9 @@
-add_executable(BrazilianChamp main.cpp src/brazilian_champ.cpp)
+add_executable(footbsim_playground main.cpp src/brazilian_champ.cpp)
+set_target_properties(footbsim_playground PROPERTIES OUTPUT_NAME playground)
 
-target_link_libraries(BrazilianChamp PRIVATE footbsim::lib)
+target_link_libraries(footbsim_playground PRIVATE footbsim::lib)
 
-target_include_directories(BrazilianChamp PRIVATE include)
-target_precompile_headers(BrazilianChamp PRIVATE pch.hpp)
+target_include_directories(footbsim_playground PRIVATE include)
+target_precompile_headers(footbsim_playground PRIVATE pch.hpp)
 
-footbsim_configure_target(BrazilianChamp)
+footbsim_configure_target(footbsim_playground)
