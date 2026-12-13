@@ -24,7 +24,7 @@ namespace
 
   fbs::TeamConfig MakeConfig(fbs::TeamStats stats)
   {
-    return fbs::TeamConfig{ .stats = std::move(stats) };
+    return fbs::TeamConfig{ .stats = std::make_shared<fbs::TeamStats>(std::move(stats)) };
   }
 
   double EvenDuel(double effectiveAttacker, double effectiveDefender)
@@ -134,10 +134,12 @@ namespace
   {
     fbs::TeamStats stats{};
     stats.aggression = 50.0;
-    const fbs::TeamConfig balanced{ .stats = stats, .formation = fbs::Formation::FOUR_FOUR_TWO };
-    const fbs::TeamConfig attacking{ .stats = stats,
+    const fbs::TeamConfig balanced{ .stats = std::make_shared<fbs::TeamStats>(stats),
+                                    .formation = fbs::Formation::FOUR_FOUR_TWO };
+    const fbs::TeamConfig attacking{ .stats = std::make_shared<fbs::TeamStats>(stats),
                                      .formation = fbs::Formation::FOUR_THREE_THREE };
-    const fbs::TeamConfig defensive{ .stats = stats, .formation = fbs::Formation::FIVE_THREE_TWO };
+    const fbs::TeamConfig defensive{ .stats = std::make_shared<fbs::TeamStats>(stats),
+                                     .formation = fbs::Formation::FIVE_THREE_TWO };
 
     EXPECT_DOUBLE_EQ(fbs::EffectiveAggression(balanced), 50.0);
     EXPECT_GT(fbs::EffectiveAggression(attacking), 50.0);
@@ -148,7 +150,7 @@ namespace
   {
     fbs::TeamStats extreme{};
     extreme.aggression = 95.0;
-    const fbs::TeamConfig extreme_attacking{ .stats = extreme,
+    const fbs::TeamConfig extreme_attacking{ .stats = std::make_shared<fbs::TeamStats>(extreme),
                                              .formation = fbs::Formation::FOUR_THREE_THREE };
 
     EXPECT_DOUBLE_EQ(fbs::EffectiveAggression(extreme_attacking), 100.0); // clamped, not 110
@@ -415,4 +417,16 @@ namespace
 
     EXPECT_GT(scorelines.size(), 1U);
   }
+
+#ifdef FBS_DEBUG
+  TEST(MatchEngineDeathTest, TeamWithoutStatsAborts)
+  {
+    const fbs::TeamStats base{ MakeTeam("Team") };
+    const fbs::MatchContext context{ base, base };
+    const fbs::TeamConfig valid{ MakeConfig(base) };
+    const fbs::TeamConfig missing{};
+
+    EXPECT_DEATH(fbs::MatchEngine(valid, missing, context, 0), "away team has no stats");
+  }
+#endif
 } // namespace

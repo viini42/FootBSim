@@ -1,5 +1,6 @@
 #include "fbs/match_engine.hpp"
 
+#include "fbs/core/assert.hpp"
 #include "fbs/messages.hpp"
 #include "fbs/tuning.hpp"
 
@@ -54,7 +55,7 @@ double fbs::AggressionPressureFactor(double aggression)
 
 double fbs::EffectiveAggression(const TeamConfig& team)
 {
-  return std::clamp(team.stats.aggression + FormationAggressionOffset(team.formation), 0.0, 100.0);
+  return std::clamp(team.stats->aggression + FormationAggressionOffset(team.formation), 0.0, 100.0);
 }
 
 double fbs::Sigmoid(double x)
@@ -84,12 +85,15 @@ fbs::MatchEngine::MatchEngine(TeamConfig home,
   m_context{ context },
   m_rng{ seed }
 {
+  FBS_ASSERT(m_home.stats != nullptr, "home team has no stats");
+  FBS_ASSERT(m_away.stats != nullptr, "away team has no stats");
 }
 
 bool fbs::MatchEngine::DecideFirstPossession()
 {
-  const double home_mid = m_home.stats.midfield * HomeAdvantageMultiplier(m_context.home_advantage);
-  const double away_mid = m_away.stats.midfield;
+  const double home_mid =
+    m_home.stats->midfield * HomeAdvantageMultiplier(m_context.home_advantage);
+  const double away_mid = m_away.stats->midfield;
   return m_rng.Bernoulli(DuelProbability(home_mid, away_mid, tuning::KICKOFF_DUEL_STEEPNESS, 0.0));
 }
 
@@ -107,9 +111,9 @@ fbs::MatchEngine::MinuteEffectiveStats fbs::MatchEngine::ComputeMinuteStats(bool
   const double press_stamina_cost = PressIntensityStaminaCost(defending.press_intensity);
 
   const double stam_poss =
-    StaminaDecayFactor(possessing.stats.stamina - travel_penalty_possessing, minute);
+    StaminaDecayFactor(possessing.stats->stamina - travel_penalty_possessing, minute);
   const double stam_def =
-    StaminaDecayFactor(defending.stats.stamina - travel_penalty_defending - press_stamina_cost,
+    StaminaDecayFactor(defending.stats->stamina - travel_penalty_defending - press_stamina_cost,
                        minute);
 
   const double home_boost = homeHasBall ? HomeAdvantageMultiplier(m_context.home_advantage) : 1.0;
@@ -117,25 +121,25 @@ fbs::MatchEngine::MinuteEffectiveStats fbs::MatchEngine::ComputeMinuteStats(bool
     WeatherAccuracyFactor(m_context.weather, m_context.weather_severity);
   const double variance = StakesVarianceFactor(m_context.stakes);
 
-  const double poss_noise = m_rng.Normal(0.0, variance * (100.0 - possessing.stats.morale) / 20.0);
-  const double def_noise = m_rng.Normal(0.0, variance * (100.0 - defending.stats.morale) / 20.0);
+  const double poss_noise = m_rng.Normal(0.0, variance * (100.0 - possessing.stats->morale) / 20.0);
+  const double def_noise = m_rng.Normal(0.0, variance * (100.0 - defending.stats->morale) / 20.0);
 
   const double poss_aggression_attack = AggressionAttackFactor(EffectiveAggression(possessing));
   const double def_aggression_defense = AggressionDefenseFactor(EffectiveAggression(defending));
 
   MinuteEffectiveStats eff;
-  eff.possessing_attack = EffectiveAttack(possessing.stats,
+  eff.possessing_attack = EffectiveAttack(*possessing.stats,
                                           AttackFactors{ .stamina = stam_poss,
                                                          .home = home_boost,
                                                          .weather = weather_factor,
                                                          .aggression = poss_aggression_attack,
                                                          .morale_noise = poss_noise });
-  eff.possessing_midfield = possessing.stats.midfield * stam_poss * home_boost;
-  eff.defending_defense = EffectiveDefense(defending.stats,
+  eff.possessing_midfield = possessing.stats->midfield * stam_poss * home_boost;
+  eff.defending_defense = EffectiveDefense(*defending.stats,
                                            DefenseFactors{ .stamina = stam_def,
                                                            .aggression = def_aggression_defense,
                                                            .morale_noise = def_noise });
-  eff.defending_midfield = defending.stats.midfield * stam_def;
+  eff.defending_midfield = defending.stats->midfield * stam_def;
   return eff;
 }
 
@@ -145,7 +149,7 @@ void fbs::MatchEngine::MaybeGenerateFoul(bool homeIsDefending, int minute, Match
   TeamMatchState& def_state = homeIsDefending ? result.home_state : result.away_state;
 
   const double discipline_factor =
-    std::clamp((100.0 - defending.stats.discipline) / 100.0, 0.0, 1.0);
+    std::clamp((100.0 - defending.stats->discipline) / 100.0, 0.0, 1.0);
   const double p_foul =
     tuning::FOUL_BASE_RATE *
     (tuning::FOUL_DISCIPLINE_BASE + (tuning::FOUL_DISCIPLINE_SCALE * discipline_factor)) *
@@ -160,9 +164,9 @@ void fbs::MatchEngine::MaybeGenerateFoul(bool homeIsDefending, int minute, Match
   def_state.fouls++;
   result.log.push_back({ .minute = minute,
                          .type = EventType::FOUL,
-                         .team = defending.stats.name,
+                         .team = defending.stats->name,
                          .zone = PitchZone::MIDFIELD,
-                         .description = messages::ConcedeFoul(defending.stats.name) });
+                         .description = messages::ConcedeFoul(defending.stats->name) });
 
   const double p_card =
     std::clamp(tuning::CARD_BASE_RATE * RefereeStrictnessMultiplier(m_context.referee_strictness) *
@@ -183,11 +187,11 @@ void fbs::MatchEngine::MaybeGenerateFoul(bool homeIsDefending, int minute, Match
     def_state.red_cards++;
     def_state.has_red_card = true;
     const std::string description = second_yellow
-                                      ? messages::SentOffSecondYellow(defending.stats.name)
-                                      : messages::SentOffStraightRed(defending.stats.name);
+                                      ? messages::SentOffSecondYellow(defending.stats->name)
+                                      : messages::SentOffStraightRed(defending.stats->name);
     result.log.push_back({ .minute = minute,
                            .type = EventType::RED_CARD,
-                           .team = defending.stats.name,
+                           .team = defending.stats->name,
                            .zone = PitchZone::MIDFIELD,
                            .description = description });
   }
@@ -196,9 +200,9 @@ void fbs::MatchEngine::MaybeGenerateFoul(bool homeIsDefending, int minute, Match
     def_state.yellow_cards++;
     result.log.push_back({ .minute = minute,
                            .type = EventType::YELLOW_CARD,
-                           .team = defending.stats.name,
+                           .team = defending.stats->name,
                            .zone = PitchZone::MIDFIELD,
-                           .description = messages::Booked(defending.stats.name) });
+                           .description = messages::Booked(defending.stats->name) });
   }
 }
 
@@ -222,18 +226,18 @@ void fbs::MatchEngine::ResolveMidfieldZone(BallState& ball,
     result.log.push_back(
       { .minute = minute,
         .type = EventType::PASS,
-        .team = possessing.stats.name,
+        .team = possessing.stats->name,
         .zone = ball.zone,
-        .description = messages::AdvanceToAttackingThird(possessing.stats.name) });
+        .description = messages::AdvanceToAttackingThird(possessing.stats->name) });
   }
   else if (roll < p_advance)
   {
     result.log.push_back(
       { .minute = minute,
         .type = EventType::PASS,
-        .team = possessing.stats.name,
+        .team = possessing.stats->name,
         .zone = ball.zone,
-        .description = messages::KeepPossessionInMidfield(possessing.stats.name) });
+        .description = messages::KeepPossessionInMidfield(possessing.stats->name) });
   }
   else
   {
@@ -243,9 +247,9 @@ void fbs::MatchEngine::ResolveMidfieldZone(BallState& ball,
     result.log.push_back(
       { .minute = minute,
         .type = EventType::TURNOVER,
-        .team = new_possessor.stats.name,
+        .team = new_possessor.stats->name,
         .zone = ball.zone,
-        .description = messages::WinBallBackInMidfield(new_possessor.stats.name) });
+        .description = messages::WinBallBackInMidfield(new_possessor.stats->name) });
   }
 }
 
@@ -270,9 +274,9 @@ void fbs::MatchEngine::ResolveAttackingZone(BallState& ball,
     ball.zone = PitchZone::MIDFIELD;
     result.log.push_back({ .minute = minute,
                            .type = EventType::TURNOVER,
-                           .team = defending.stats.name,
+                           .team = defending.stats->name,
                            .zone = ball.zone,
-                           .description = messages::ClearLines(defending.stats.name) });
+                           .description = messages::ClearLines(defending.stats->name) });
     return;
   }
 
@@ -285,16 +289,16 @@ void fbs::MatchEngine::ResolveAttackingZone(BallState& ball,
       poss_state.corners++;
       result.log.push_back({ .minute = minute,
                              .type = EventType::CORNER,
-                             .team = possessing.stats.name,
+                             .team = possessing.stats->name,
                              .zone = ball.zone,
-                             .description = messages::WinCorner(possessing.stats.name) });
+                             .description = messages::WinCorner(possessing.stats->name) });
       return;
     }
     result.log.push_back({ .minute = minute,
                            .type = EventType::PASS,
-                           .team = possessing.stats.name,
+                           .team = possessing.stats->name,
                            .zone = ball.zone,
-                           .description = messages::ProbeForOpening(possessing.stats.name) });
+                           .description = messages::ProbeForOpening(possessing.stats->name) });
     return;
   }
 
@@ -302,9 +306,9 @@ void fbs::MatchEngine::ResolveAttackingZone(BallState& ball,
   poss_state.shots++;
   result.log.push_back({ .minute = minute,
                          .type = EventType::SHOT,
-                         .team = possessing.stats.name,
+                         .team = possessing.stats->name,
                          .zone = ball.zone,
-                         .description = messages::TakeShot(possessing.stats.name) });
+                         .description = messages::TakeShot(possessing.stats->name) });
 
   const double p_goal = DuelProbability(eff.possessing_attack,
                                         eff.defending_defense,
@@ -319,9 +323,9 @@ void fbs::MatchEngine::ResolveAttackingZone(BallState& ball,
     poss_state.goals++;
     result.log.push_back({ .minute = minute,
                            .type = EventType::GOAL,
-                           .team = possessing.stats.name,
+                           .team = possessing.stats->name,
                            .zone = ball.zone,
-                           .description = messages::Goal(possessing.stats.name) });
+                           .description = messages::Goal(possessing.stats->name) });
     ball.home_has_ball = !ball.home_has_ball;
     ball.zone = PitchZone::MIDFIELD;
     return;
@@ -335,17 +339,17 @@ void fbs::MatchEngine::ResolveAttackingZone(BallState& ball,
       poss_state.corners++;
       result.log.push_back({ .minute = minute,
                              .type = EventType::CORNER,
-                             .team = possessing.stats.name,
+                             .team = possessing.stats->name,
                              .zone = ball.zone,
-                             .description = messages::WinCorner(possessing.stats.name) });
+                             .description = messages::WinCorner(possessing.stats->name) });
       // Stay in the attacking zone; corner delivery resolves next tick.
       return;
     }
     result.log.push_back({ .minute = minute,
                            .type = EventType::SAVE,
-                           .team = defending.stats.name,
+                           .team = defending.stats->name,
                            .zone = ball.zone,
-                           .description = messages::KeeperSave(defending.stats.name) });
+                           .description = messages::KeeperSave(defending.stats->name) });
     ball.home_has_ball = !ball.home_has_ball;
     ball.zone = PitchZone::MIDFIELD;
     return;
@@ -355,17 +359,17 @@ void fbs::MatchEngine::ResolveAttackingZone(BallState& ball,
   {
     result.log.push_back({ .minute = minute,
                            .type = EventType::BLOCK,
-                           .team = defending.stats.name,
+                           .team = defending.stats->name,
                            .zone = ball.zone,
-                           .description = messages::BlockShot(defending.stats.name) });
+                           .description = messages::BlockShot(defending.stats->name) });
     if (m_rng.Bernoulli(tuning::BLOCK_CORNER_CHANCE))
     {
       poss_state.corners++;
       result.log.push_back({ .minute = minute,
                              .type = EventType::CORNER,
-                             .team = possessing.stats.name,
+                             .team = possessing.stats->name,
                              .zone = ball.zone,
-                             .description = messages::WinCorner(possessing.stats.name) });
+                             .description = messages::WinCorner(possessing.stats->name) });
       return;
     }
     ball.home_has_ball = !ball.home_has_ball;
@@ -375,9 +379,9 @@ void fbs::MatchEngine::ResolveAttackingZone(BallState& ball,
 
   result.log.push_back({ .minute = minute,
                          .type = EventType::MISS,
-                         .team = possessing.stats.name,
+                         .team = possessing.stats->name,
                          .zone = ball.zone,
-                         .description = messages::ShotWide(possessing.stats.name) });
+                         .description = messages::ShotWide(possessing.stats->name) });
   ball.home_has_ball = !ball.home_has_ball;
   ball.zone = PitchZone::MIDFIELD;
 }

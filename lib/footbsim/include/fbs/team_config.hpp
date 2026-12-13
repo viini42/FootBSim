@@ -1,5 +1,6 @@
 #pragma once
 
+#include "fbs/core/aliases.hpp"
 #include "fbs/team_stats.hpp"
 
 namespace fbs
@@ -48,10 +49,12 @@ namespace fbs
   // TeamStats stays a pure "how good is this team" snapshot -- the same
   // one reused as-is across matches from a roster header or derived from a
   // season CSV. TeamConfig is what MatchEngine actually takes, pairing
-  // that snapshot with the per-match choices a coach would make.
+  // that snapshot with the per-match choices a coach would make. The stats
+  // are shared, so configs copied from one another see the same snapshot,
+  // including any post-match updates. Must not be null.
   struct TeamConfig
   {
-    TeamStats stats;
+    Ptr<TeamStats> stats;
     Formation formation = Formation::FOUR_FOUR_TWO;
     PressIntensity press_intensity = PressIntensity::MEDIUM;
     Tempo tempo = Tempo::BALANCED;

@@ -14,7 +14,7 @@ namespace
       stats.attack = 45.0 + (4.0 * i);
       stats.defense = 45.0 + (4.0 * i);
       stats.midfield = 45.0 + (4.0 * i);
-      teams.push_back(fbs::TeamConfig{ .stats = stats });
+      teams.push_back(fbs::TeamConfig{ .stats = std::make_shared<fbs::TeamStats>(stats) });
     }
     return teams;
   }
@@ -34,6 +34,27 @@ namespace
     EXPECT_THROW(fbs::Championship(MakeTeams(1), fbs::ChampionshipOptions{}),
                  std::invalid_argument);
     EXPECT_NO_THROW(fbs::Championship(MakeTeams(2), fbs::ChampionshipOptions{}));
+  }
+
+  TEST(ChampionshipTest, TeamWithoutStatsIsRejected)
+  {
+    std::vector<fbs::TeamConfig> teams{ MakeTeams(4) };
+    teams.at(2).stats = nullptr;
+
+    EXPECT_THROW(fbs::Championship(teams, fbs::ChampionshipOptions{}), std::invalid_argument);
+  }
+
+  TEST(ChampionshipTest, TeamsSharingStatsSeeEachOthersPostMatchUpdates)
+  {
+    const std::vector<fbs::TeamConfig> teams{ MakeTeams(4) };
+    fbs::Championship championship{ teams, Seeded(true) };
+
+    championship.SimulateSeason();
+
+    for (std::size_t i{ 0 }; i < teams.size(); ++i)
+    {
+      EXPECT_EQ(teams.at(i).stats, championship.Teams().at(i).stats);
+    }
   }
 
   TEST(ChampionshipTest, RoundCountFollowsTeamCountAndRoundRobinMode)
@@ -64,9 +85,9 @@ namespace
     {
       for (const fbs::TeamConfig& away : championship.Teams())
       {
-        if (home.stats.name != away.stats.name)
+        if (home.stats->name != away.stats->name)
         {
-          EXPECT_EQ(fixtures.count({ home.stats.name, away.stats.name }), 1U);
+          EXPECT_EQ(fixtures.count({ home.stats->name, away.stats->name }), 1U);
         }
       }
     }
@@ -198,8 +219,8 @@ namespace
 
     for (const fbs::TeamConfig& team : frozen.Teams())
     {
-      EXPECT_DOUBLE_EQ(team.stats.form, 0.0);
-      EXPECT_DOUBLE_EQ(team.stats.morale, 50.0);
+      EXPECT_DOUBLE_EQ(team.stats->form, 0.0);
+      EXPECT_DOUBLE_EQ(team.stats->morale, 50.0);
     }
   }
 
@@ -212,7 +233,7 @@ namespace
     bool any_changed{ false };
     for (const fbs::TeamConfig& team : live.Teams())
     {
-      any_changed = any_changed || team.stats.form != 0.0 || team.stats.morale != 50.0;
+      any_changed = any_changed || team.stats->form != 0.0 || team.stats->morale != 50.0;
     }
     EXPECT_TRUE(any_changed);
   }
@@ -220,9 +241,9 @@ namespace
   TEST(ChampionshipTest, MuchStrongerTeamTopsTheTable)
   {
     std::vector<fbs::TeamConfig> teams{ MakeTeams(6) };
-    teams.at(3).stats.attack = 90.0;
-    teams.at(3).stats.defense = 90.0;
-    teams.at(3).stats.midfield = 90.0;
+    teams.at(3).stats->attack = 90.0;
+    teams.at(3).stats->defense = 90.0;
+    teams.at(3).stats->midfield = 90.0;
     fbs::Championship championship{ teams, Seeded(true) };
 
     championship.SimulateSeason();

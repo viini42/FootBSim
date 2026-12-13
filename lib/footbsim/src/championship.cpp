@@ -106,7 +106,11 @@ fbs::Championship::Championship(std::vector<TeamConfig> teams, ChampionshipOptio
 
   for (const TeamConfig& team : m_teams)
   {
-    m_table.push_back(StandingsEntry{ .team = team.stats.name });
+    if (team.stats == nullptr)
+    {
+      throw std::invalid_argument{ "every championship team needs stats" };
+    }
+    m_table.push_back(StandingsEntry{ .team = team.stats->name });
   }
 
   std::vector<int> slots = InitialSlots(static_cast<int>(m_teams.size()));
@@ -165,8 +169,8 @@ void fbs::Championship::PlayFixture(const Fixture& fixture,
                                     int round,
                                     std::vector<MatchRecord>& played)
 {
-  TeamConfig& home = m_teams.at(static_cast<std::size_t>(fixture.home));
-  TeamConfig& away = m_teams.at(static_cast<std::size_t>(fixture.away));
+  const TeamConfig& home = m_teams.at(static_cast<std::size_t>(fixture.home));
+  const TeamConfig& away = m_teams.at(static_cast<std::size_t>(fixture.away));
 
   std::optional<std::uint64_t> match_seed;
   if (m_options.seed.has_value())
@@ -175,7 +179,7 @@ void fbs::Championship::PlayFixture(const Fixture& fixture,
   }
   ++m_matches_played;
 
-  MatchEngine engine{ home, away, MatchContext{ home.stats, away.stats }, match_seed };
+  MatchEngine engine{ home, away, MatchContext{ *home.stats, *away.stats }, match_seed };
   const MatchResult result = engine.Simulate();
 
   UpdateEntry(m_table.at(static_cast<std::size_t>(fixture.home)),
@@ -186,14 +190,14 @@ void fbs::Championship::PlayFixture(const Fixture& fixture,
               result.home_goals);
 
   played.push_back(MatchRecord{ .round = round,
-                                .home = home.stats.name,
-                                .away = away.stats.name,
+                                .home = home.stats->name,
+                                .away = away.stats->name,
                                 .home_goals = result.home_goals,
                                 .away_goals = result.away_goals });
 
   if (m_options.update_stats_after_match)
   {
-    ApplyMatchResult(home.stats, away.stats, result);
+    ApplyMatchResult(*home.stats, *away.stats, result);
   }
 }
 

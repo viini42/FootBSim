@@ -14,6 +14,7 @@ target_sources(
           src/team_stats_yaml.cpp
   PUBLIC FILE_SET HEADERS BASE_DIRS ${CMAKE_CURRENT_SOURCE_DIR}/include FILES
          include/fbs/championship.hpp
+         include/fbs/core/aliases.hpp
          include/fbs/core/assert.hpp
          include/fbs/events.hpp
          include/fbs/match_context.hpp
