@@ -1,1 +1,2 @@
 add_subdirectory(team_creator)
+add_subdirectory(playground)
