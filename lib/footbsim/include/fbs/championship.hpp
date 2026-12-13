@@ -1,5 +1,6 @@
 #pragma once
 
+#include "fbs/events.hpp"
 #include "fbs/team_config.hpp"
 
 namespace fbs
@@ -27,6 +28,7 @@ namespace fbs
     std::string away;
     int home_goals = 0;
     int away_goals = 0;
+    std::vector<MatchEvent> log; // full play-by-play, kickoff to full time
   };
 
   struct StandingsEntry

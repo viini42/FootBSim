@@ -27,6 +27,19 @@ namespace
     return options;
   }
 
+  int CountGoalsBy(const std::vector<fbs::MatchEvent>& log, const std::string& team)
+  {
+    int goals{ 0 };
+    for (const fbs::MatchEvent& event : log)
+    {
+      if (event.type == fbs::EventType::GOAL && event.team == team)
+      {
+        ++goals;
+      }
+    }
+    return goals;
+  }
+
   TEST(ChampionshipTest, NeedsAtLeastTwoTeams)
   {
     EXPECT_THROW(fbs::Championship(MakeTeams(0), fbs::ChampionshipOptions{}),
@@ -206,6 +219,23 @@ namespace
       EXPECT_EQ(first.Results().at(i).home, second.Results().at(i).home);
       EXPECT_EQ(first.Results().at(i).home_goals, second.Results().at(i).home_goals);
       EXPECT_EQ(first.Results().at(i).away_goals, second.Results().at(i).away_goals);
+    }
+  }
+
+  TEST(ChampionshipTest, MatchRecordKeepsTheFullEventLogOfItsMatch)
+  {
+    fbs::Championship championship{ MakeTeams(4), Seeded(true) };
+
+    championship.SimulateSeason();
+
+    for (const fbs::MatchRecord& record : championship.Results())
+    {
+      ASSERT_FALSE(record.log.empty());
+      EXPECT_EQ(record.log.front().type, fbs::EventType::KICKOFF);
+      EXPECT_EQ(record.log.back().type, fbs::EventType::FULL_TIME);
+
+      EXPECT_EQ(CountGoalsBy(record.log, record.home), record.home_goals);
+      EXPECT_EQ(CountGoalsBy(record.log, record.away), record.away_goals);
     }
   }
 

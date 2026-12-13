@@ -180,7 +180,7 @@ void fbs::Championship::PlayFixture(const Fixture& fixture,
   ++m_matches_played;
 
   MatchEngine engine{ home, away, MatchContext{ *home.stats, *away.stats }, match_seed };
-  const MatchResult result = engine.Simulate();
+  MatchResult result = engine.Simulate();
 
   UpdateEntry(m_table.at(static_cast<std::size_t>(fixture.home)),
               result.home_goals,
@@ -189,16 +189,17 @@ void fbs::Championship::PlayFixture(const Fixture& fixture,
               result.away_goals,
               result.home_goals);
 
-  played.push_back(MatchRecord{ .round = round,
-                                .home = home.stats->name,
-                                .away = away.stats->name,
-                                .home_goals = result.home_goals,
-                                .away_goals = result.away_goals });
-
   if (m_options.update_stats_after_match)
   {
     ApplyMatchResult(*home.stats, *away.stats, result);
   }
+
+  played.push_back(MatchRecord{ .round = round,
+                                .home = home.stats->name,
+                                .away = away.stats->name,
+                                .home_goals = result.home_goals,
+                                .away_goals = result.away_goals,
+                                .log = std::move(result.log) });
 }
 
 std::vector<fbs::MatchRecord> fbs::Championship::SimulateNextRound()
